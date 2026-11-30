@@ -21,3 +21,4 @@ from . import partner_address
 from . import catalog_quote
 from . import partner_google_fill
 from . import web_email
+from . import mail_language

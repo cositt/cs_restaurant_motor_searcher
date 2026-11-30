@@ -14,6 +14,18 @@
                 <div class="alert alert-info" role="alert" invisible="not is_multi">
                     Un mismo texto para todos. Cada restaurante lo recibe en su email, por separado.
                 </div>
+                <field name="suggested_language" invisible="1"/>
+                <div class="alert alert-info d-flex align-items-center justify-content-between" role="alert"
+                     invisible="not suggested_language" name="translate_suggestion">
+                    <span>Este destinatario es de fuera de España: se le suele escribir en
+                        <b><field name="suggested_language_name" readonly="1" class="d-inline"/></b>.</span>
+                    <button name="action_translate_suggested" type="object" class="btn btn-primary btn-sm"
+                            icon="fa-language" string="Traducir"/>
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not original_body" name="translated_notice">
+                    Texto traducido con IA: <b>revísalo y corrígelo antes de enviar</b>. En el chatter quedará lo que
+                    envíes y, debajo, el original en español.
+                </div>
                 <group>
                     <field name="recipient_ids" widget="many2many_tags_email" invisible="is_multi"
                            options="{'no_create': True}"/>
@@ -24,6 +36,16 @@
                     <field name="menu_id" invisible="is_multi or not has_menus" options="{'no_create': True}"
                            placeholder="Sin menú: el hueco {menu} queda vacío"/>
                     <field name="subject"/>
+                    <field name="original_body" invisible="1"/>
+                    <label for="language"/>
+                    <div class="d-flex gap-2 align-items-center">
+                        <field name="language" class="oe_inline" placeholder="Elige idioma..."/>
+                        <button name="action_translate" type="object" string="Traducir" class="btn-secondary"
+                                icon="fa-language" invisible="not language"
+                                title="Traduce el asunto y el mensaje con IA. Revisa el resultado antes de enviar."/>
+                        <button name="action_restore_original" type="object" string="Volver al original"
+                                class="btn-link" invisible="not original_body"/>
+                    </div>
                 </group>
                 <div class="text-muted small mb-2" invisible="is_multi or not has_menus">
                     Al elegir un menú, el mensaje se vuelve a escribir con la plantilla (se pierden los cambios a mano).

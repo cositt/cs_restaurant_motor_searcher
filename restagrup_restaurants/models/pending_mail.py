@@ -7,6 +7,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import html_sanitize
 
+from odoo.addons.restagrup_restaurants.models.mail_language import TRANSLATE_LANGUAGES
+
 _logger = logging.getLogger(__name__)
 
 SEND_MODES = ('approval', 'automatic')
@@ -61,12 +63,55 @@ class RestagrupPendingMail(models.Model):
         help='El email del restaurante ha cambiado desde que se preparó el correo (reunión 12/11, 4.7).',
     )
 
+    original_subject = fields.Char(string='Asunto original (español)', readonly=True, copy=False)
+    original_body = fields.Text(string='Mensaje original (español)', readonly=True, copy=False)
+    translated_language = fields.Selection(
+        TRANSLATE_LANGUAGES, string='Traducido a', readonly=True, copy=False,
+        help='El destinatario es de fuera de España: el texto se ha traducido con IA. Revísalo antes de aprobar.')
+
     @api.model_create_multi
     def create(self, vals_list):
         mails = super().create(vals_list)
         for mail in mails:
             mail._restagrup_add_locator()
+            mail._restagrup_translate_for_recipient()
         return mails
+
+    def _restagrup_recipient_partner(self):
+        """Contacto al que va el correo: el restaurante de la tarjeta, la agencia de la petición o del pedido, o el
+        restaurante de la hoja de servicio."""
+        self.ensure_one()
+        partner = self.line_id.partner_id or self.request_lead_id.partner_id
+        for field_name in ('purchase_order_id', 'sale_order_id'):
+            if not partner and field_name in self._fields and self[field_name]:
+                partner = self[field_name].partner_id
+        return partner
+
+    def _restagrup_translate_for_recipient(self):
+        """Conchita 30/11 (8): si el destinatario es de otro idioma (por su país), el correo llega a la cola ya
+        traducido, con el original en español guardado. Si la IA falla, queda en español y lo dice."""
+        self.ensure_one()
+        if self.env.context.get('restagrup_no_translate'):
+            return
+        language = self.env['restagrup.mail.language'].suggest(self._restagrup_recipient_partner())
+        if not language:
+            return
+        result = self.env['restagrup.mail.language'].translate(self.subject, self.body, language)
+        if not result:
+            self.message_post(body=_('No se pudo traducir al %(language)s: el correo está en español. Tradúcelo o'
+                                     ' escríbelo a mano antes de aprobar.') % {
+                'language': dict(TRANSLATE_LANGUAGES)[language].lower()}, subtype_xmlid='mail.mt_note')
+            return
+        self.write({'original_subject': self.subject, 'original_body': self.body,
+                    'translated_language': language, 'subject': result[0], 'body': result[1]})
+
+    def _restagrup_original_context(self):
+        self.ensure_one()
+        if not (self.translated_language and self.original_body):
+            return {}
+        return {'restagrup_original_mail': {
+            'subject': self.original_subject, 'body': self.original_body,
+            'language': dict(TRANSLATE_LANGUAGES).get(self.translated_language, '')}}
 
     def _restagrup_add_locator(self):
         """Todo correo de la cola lleva el localizador del grupo en el asunto y en el texto (nunca la agencia:
@@ -109,9 +154,12 @@ class RestagrupPendingMail(models.Model):
         return mode if mode in SEND_MODES else DEFAULT_SEND_MODE
 
     @api.model
-    def _is_automatic(self, code):
+    def _is_automatic(self, code, partner=None):
         """Si el correo de este tipo sale solo: todos con el modo «Automático» de Ajustes, o solo los tipos que
-        tengan marcado «Enviar automáticamente» en su plantilla."""
+        tengan marcado «Enviar automáticamente» en su plantilla. Conchita 30/11: si el destinatario es de otro idioma
+        el correo se traduce con IA y nunca sale sin que una persona lo apruebe."""
+        if partner and self.env['restagrup.mail.language'].suggest(partner):
+            return False
         return self._send_mode() == 'automatic' or bool(self.env['restagrup.mail.template']._get(code).auto_send)
 
     @api.model
@@ -235,7 +283,7 @@ class RestagrupPendingMail(models.Model):
 
     def _send(self):
         self.ensure_one()
-        getattr(self, '_send_%s' % self.kind)()
+        getattr(self.with_context(**self._restagrup_original_context()), '_send_%s' % self.kind)()
         self.write({'state': 'sent', 'approved_by': self.env.user.id, 'approved_date': fields.Datetime.now()})
 
     def _still_applies_quote_reminder(self):

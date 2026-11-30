@@ -121,7 +121,7 @@ class SaleOrder(models.Model):
             try:
                 with self.env.cr.savepoint():
                     signer = order.user_id.name or self.env.company.name
-                    if automatic:
+                    if automatic and queue._is_automatic('agency_reminder', order.partner_id):
                         subject, body = order._agency_reminder_content(signer)
                         order._post_agency_reminder(subject, body, email_to)
                     else:

@@ -96,7 +96,7 @@ class SaleOrder(models.Model):
             _logger.warning('Pedido %s sin email de agencia: no se le pide el pago.', self.name)
             return
         subject, body = self._restagrup_payment_content(kind, self.user_id.name or self.env.company.name)
-        if queue._is_automatic(kind):
+        if queue._is_automatic(kind, self.partner_id):
             self._restagrup_post_payment_mail(kind, subject, body, email_to)
             return
         reason = _('Servicio el %s y sin pago') % self.restagrup_first_service_date.strftime('%d/%m/%Y')

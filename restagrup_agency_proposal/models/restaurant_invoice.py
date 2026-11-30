@@ -140,7 +140,7 @@ class PurchaseOrder(models.Model):
             return
         subject, body = self._restagrup_invoice_claim_content(level)
         # La cuarta (tono legal) nunca sale sola, ni con el envío global en automático.
-        if level < LAST_CLAIM and queue._is_automatic('restaurant_invoice_claim_%s' % level):
+        if level < LAST_CLAIM and queue._is_automatic('restaurant_invoice_claim_%s' % level, self.partner_id):
             self._restagrup_post_invoice_claim(level, subject, body, email_to)
             return
         queue.create({

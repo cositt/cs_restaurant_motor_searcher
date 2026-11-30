@@ -89,7 +89,7 @@ class CrmLead(models.Model):
             return False
         subject, body = self._restagrup_data_request_content(missing, self.user_id.name or self.env.company.name)
         queue = self.env['restagrup.pending.mail']
-        if queue._is_automatic('lead_data_request'):
+        if queue._is_automatic('lead_data_request', self.partner_id):
             self._restagrup_send_data_request(subject, body, email_to)
         else:
             queue._enqueue_lead_data_request(self, email_to, subject, body, missing)

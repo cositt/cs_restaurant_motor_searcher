@@ -56,7 +56,7 @@ class CrmLeadAgencyFiscal(models.Model):
             return False
         subject, body = self._restagrup_fiscal_content(agency, missing)
         queue = self.env['restagrup.pending.mail']
-        if queue._is_automatic(KIND):
+        if queue._is_automatic(KIND, agency):
             self._restagrup_post_mail(subject, body, email_to)
         else:
             queue.create({

@@ -158,7 +158,7 @@ class RestagrupSendWizard(models.TransientModel):
             raise UserError(_('Escribe el asunto y el mensaje.'))
         if self.is_multi:
             for record in records:
-                record.with_context(restagrup_bulk_send=True)._restagrup_send_reviewed(
+                record.with_context(restagrup_bulk_send=True, **self._original_mail_context())._restagrup_send_reviewed(
                     self._fill_for(self.subject, record), self._fill_for(self.body, record),
                     record._restagrup_default_send_emails(), self.attachment_ids)
             return self._after_multi_send(records)
@@ -167,7 +167,8 @@ class RestagrupSendWizard(models.TransientModel):
             raise UserError(_('Elige al menos un destinatario con email o escribe uno en «Otros emails».'))
         if self.menu_partner_id and self.menu_id and records._name == MENU_RECORD:
             records.menu_id = self.menu_id  # reunión 23/11: el menú ofrecido queda en la tarjeta
-        result = records._restagrup_send_reviewed(self.subject, self.body, emails, self.attachment_ids)
+        result = records.with_context(**self._original_mail_context())._restagrup_send_reviewed(
+            self.subject, self.body, emails, self.attachment_ids)
         following = self._open_next_in_chain()
         if following:
             return following

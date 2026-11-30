@@ -197,7 +197,7 @@ class CrmLead(models.Model):
         if not missing or not email_to:
             return False
         subject, body = self._restagrup_final_data_content(missing)
-        if queue._is_automatic('final_data_request'):
+        if queue._is_automatic('final_data_request', self.partner_id):
             self._restagrup_post_final_data_request(subject, body, email_to)
         else:
             queue._enqueue_final_data_request(self, email_to, subject, body, missing)
