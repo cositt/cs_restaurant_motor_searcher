@@ -7,6 +7,10 @@
         <field name="arch" type="xml">
             <list string="Pagos a restaurantes" default_order="restagrup_service_date asc"
                   decoration-danger="restagrup_payment_due">
+                <header>
+                    <button name="action_restagrup_transfer_data" type="object" string="Datos de transferencia"
+                            class="btn-primary"/>
+                </header>
                 <field name="restagrup_sale_order_id" string="Referencia"/>
                 <field name="partner_id" string="Restaurante"/>
                 <field name="restagrup_group_name"/>

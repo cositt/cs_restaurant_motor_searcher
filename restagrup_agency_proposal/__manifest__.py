@@ -34,6 +34,7 @@
         'data/restaurant_payment_data.xml',
         'data/restaurant_invoice_data.xml',
         'views/restaurant_payment_views.xml',
+        'views/transfer_data_views.xml',
         'data/saved_filters_data.xml',
     ],
     'assets': {
