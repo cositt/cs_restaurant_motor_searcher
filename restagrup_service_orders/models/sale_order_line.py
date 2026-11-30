@@ -11,6 +11,12 @@ class SaleOrderLine(models.Model):
         self.ensure_one()
         return self.product_uom_qty
 
+    def _restagrup_sheet_line_name(self):
+        """Texto de la línea de la hoja del restaurante («Productos» en Pagos a restaurantes). Aquí, el de la línea
+        del presupuesto; restagrup_agency_proposal pone los platos elegidos en lugar del menú entero."""
+        self.ensure_one()
+        return self.name
+
     def _restagrup_third_party_notes(self):
         """Notas del servicio para agencia y restaurante (reunión 12/11, 8.3). Nunca las internas del grupo."""
         self.ensure_one()

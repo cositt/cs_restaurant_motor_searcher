@@ -40,7 +40,7 @@ class SaleOrder(models.Model):
             sale_line = line.restagrup_sale_line_id
             vals = {
                 'product_qty': sale_line._restagrup_restaurant_qty(),
-                'name': sale_line.name,
+                'name': sale_line._restagrup_sheet_line_name(),
                 'date_planned': self._restagrup_planned_datetime(sale_line) or line.date_planned,
             }
             if sale_line.product_id != line.product_id:

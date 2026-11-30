@@ -213,7 +213,7 @@ class SaleOrder(models.Model):
         planned = self._restagrup_planned_datetime(sale_line)
         return {
             'product_id': sale_line.product_id.id,
-            'name': sale_line.name,
+            'name': sale_line._restagrup_sheet_line_name(),
             'product_qty': sale_line._restagrup_restaurant_qty(),
             'product_uom_id': sale_line.product_uom_id.id,
             'price_unit': self._restagrup_restaurant_cost(sale_line),
