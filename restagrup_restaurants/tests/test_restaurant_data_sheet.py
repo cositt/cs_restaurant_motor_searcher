@@ -31,6 +31,7 @@ class TestRestaurantDataSheet(TransactionCase):
             'restaurant_capacity': 80, 'restaurant_closed_weekday': 'none',
             'restaurant_language': 'es', 'restaurant_group_manager': 'Marta',
             'restaurant_group_mobile': '600000000', 'restaurant_iban': 'ES6000494434232610005925',
+            'restaurant_opening_hours': 'L-D 13-16',
         }
         vals.update(extra)
         return vals
@@ -174,6 +175,7 @@ class TestRestaurantDataSheet(TransactionCase):
         line.partner_id.write({
             'restaurant_closed_weekday': 'mon', 'restaurant_group_manager': 'Ana',
             'restaurant_group_mobile': '611111111', 'restaurant_iban': 'ES6000494434232610005925',
+            'restaurant_opening_hours': 'L-D 13-16',
         })
         mail.action_approve()
         self.assertEqual(mail.state, 'discarded')

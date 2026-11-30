@@ -107,7 +107,8 @@ class TestRonda0911DataCampaign(TransactionCase):
         vals = {'name': name, 'is_restaurant': True, 'email': email}
         if complete:
             vals.update(restaurant_closed_weekday='mon', restaurant_group_manager='Ana',
-                        restaurant_group_mobile='600000000', restaurant_iban='ES9121000418450200051332')
+                        restaurant_group_mobile='600000000', restaurant_iban='ES9121000418450200051332',
+                        restaurant_opening_hours='L-D 13-16')
         partner = self.env['res.partner'].create(vals)
         if worked:
             self.env[LINE].create({

@@ -18,11 +18,13 @@ RESTAURANT_RATING_SELECTION = [
 # Datos sin los que no se puede valorar un restaurante para un grupo (A3).
 # Lo que de verdad hace falta para trabajar con un restaurante (ronda de ajustes 09/11): aforo e idioma ya no.
 RESTAURANT_REQUIRED_FIELDS = (
-    'restaurant_closed_weekday', 'restaurant_group_manager', 'restaurant_group_mobile', 'restaurant_iban',
+    'restaurant_closed_weekday', 'restaurant_opening_hours', 'restaurant_group_manager', 'restaurant_group_mobile',
+    'restaurant_iban',
 )
 # Cómo se pide cada dato en el correo al restaurante (texto de Conchita).
 RESTAURANT_REQUEST_LABELS = (
     (('restaurant_closed_weekday',), 'Día de cierre.'),
+    (('restaurant_opening_hours',), 'Horario de apertura (comida y cena).'),
     (('restaurant_group_manager', 'restaurant_group_mobile'), 'Responsable de reservas de grupos y su móvil.'),
     (('restaurant_iban',), 'Cuenta bancaria para el prepago en caso de confirmación.'),
 )
@@ -59,6 +61,17 @@ class ResPartner(models.Model):
     restaurant_iban = fields.Char(string='Cuenta bancaria')
     # Datos generales como en el CRM de Restagrup (notas de Conchita 05/11).
     restaurant_maps_url = fields.Char(string='Enlace a Google Maps')
+    restaurant_opening_hours = fields.Char(
+        string='Horario', help='Horario de apertura (p. ej. «L-S 13:00-16:00 y 20:00-23:30»). Lo confirma el propio '
+                               'restaurante en la campaña de datos.')
+    restaurant_hours_web_date = fields.Datetime(
+        string='Horario buscado en su web el', copy=False,
+        help='Cuándo se intentó leer el horario de la web del restaurante. Con fecha y horario rellenos, el horario '
+             'salió de la web con IA y no está confirmado; si no se encontró, no se vuelve a buscar.')
+    restaurant_zone_lookup_date = fields.Datetime(
+        string='Zona buscada el', copy=False,
+        help='Cuándo se buscó la zona en OpenStreetMap. Con fecha y zona rellena, la zona es automática y puede '
+             'no ser exacta; si no se encontró nada, no se vuelve a buscar.')
     restaurant_zone = fields.Char(string='Zona', help='Barrio o zona de la ciudad (p. ej. «Triana», «Centro histórico»).')
     restaurant_location_type = fields.Selection(LOCATION_TYPE_SELECTION, string='Ubicación')
     restaurant_has_contract = fields.Boolean(string='Tiene contrato')
