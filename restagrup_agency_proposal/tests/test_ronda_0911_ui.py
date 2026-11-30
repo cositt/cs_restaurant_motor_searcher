@@ -68,7 +68,7 @@ class TestRonda0911Ui(TransactionCase):
         partner = self.env['res.partner'].create({
             'name': 'Casa completa', 'is_restaurant': True, 'restaurant_closed_weekday': 'tue',
             'restaurant_group_manager': 'Manuel', 'restaurant_group_mobile': '600000000',
-            'restaurant_iban': 'ES9121000418450200051332'})
+            'restaurant_iban': 'ES9121000418450200051332', 'restaurant_opening_hours': 'L-D 13-16'})
         self.assertFalse(partner.restaurant_is_incomplete, 'Aforo e idioma ya no cuentan.')
 
     def test_missing_bank_still_makes_it_incomplete(self):

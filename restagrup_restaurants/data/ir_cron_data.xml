@@ -19,5 +19,28 @@
             <field name="interval_type">days</field>
             <field name="active" eval="True"/>
         </record>
+
+        <!-- Zona gratis desde OpenStreetMap, 40 restaurantes por pasada (una consulta por segundo). Desactivado: se
+             activa a mano cuando se decida lanzarlo en producción. -->
+        <record id="ir_cron_complete_zone_osm" model="ir.cron">
+            <field name="name">Restagrup: completar zona desde OpenStreetMap</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_complete_zone_osm()</field>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="active" eval="False"/>
+        </record>
+
+        <!-- Horario desde la web del restaurante con IA, 20 por pasada. Desactivado: se activa a mano. -->
+        <record id="ir_cron_complete_hours_web" model="ir.cron">
+            <field name="name">Restagrup: completar horario desde la web del restaurante</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_complete_hours_web()</field>
+            <field name="interval_number">15</field>
+            <field name="interval_type">minutes</field>
+            <field name="active" eval="False"/>
+        </record>
     </data>
 </odoo>

@@ -10,7 +10,7 @@ from odoo.tools import html2plaintext
 EXTRACT_DATA_SYSTEM_PROMPT = """\
 Eres un asistente que lee la respuesta de un restaurante a la petición de los datos de su
 ficha para grupos. Devuelve SOLO un objeto JSON, sin texto adicional, con estas claves
-exactas: "aforo" (número entero de comensales para grupos, o null), "dia_cierre" (uno de
+exactas: "aforo" (número entero de comensales para grupos, o null), "horario" (texto corto con el horario de apertura de comida y cena, o null), "dia_cierre" (uno de
 "mon","tue","wed","thu","fri","sat","sun" -- lunes a domingo --, o "none" si abre todos los
 días, o null si no lo dicen), "idioma" (código ISO de dos letras del idioma de contacto, o
 null), "responsable" (nombre de la persona que lleva los grupos, o null), "movil" (su móvil,
@@ -53,6 +53,7 @@ def _clean_true(value):
 PROPOSAL_FIELDS = {
     'aforo': ('restaurant_capacity', _clean_capacity),
     'dia_cierre': ('restaurant_closed_weekday', _clean_weekday),
+    'horario': ('restaurant_opening_hours', _clean_text),
     'idioma': ('restaurant_language', _clean_text),
     'responsable': ('restaurant_group_manager', _clean_text),
     'movil': ('restaurant_group_mobile', _clean_text),
