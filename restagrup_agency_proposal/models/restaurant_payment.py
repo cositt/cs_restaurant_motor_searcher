@@ -252,7 +252,7 @@ class PurchaseOrder(models.Model):
             _logger.warning('Hoja %s sin email del restaurante: no se le pide la cuenta.', self.name)
             return
         subject, body = self._restagrup_bank_request_content()
-        if queue._is_automatic('restaurant_bank_request'):
+        if queue._is_automatic('restaurant_bank_request', self.partner_id):
             self._restagrup_post_bank_request(subject, body, email_to)
             return
         queue.create({

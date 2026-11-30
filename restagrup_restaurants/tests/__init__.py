@@ -42,3 +42,5 @@ from . import test_reunion_2311_menu_dup
 from . import test_reunion_2411_whatsapp
 from . import test_menu_price_summary
 from . import test_ticket_3011_cards
+from . import test_ticket_3011_translate
+from . import test_ticket_3011_auto_language

@@ -118,7 +118,7 @@ class RestaurantSearchLineData(models.Model):
         if not self.partner_id.restaurant_is_incomplete:
             raise UserError(_('La ficha de este restaurante ya está completa (o aún no es un contacto).'))
         email_to = self._get_quote_email_to()  # sin email no hay a quién pedírselo
-        if queue._is_automatic('data_request'):
+        if queue._is_automatic('data_request', self.partner_id):
             subject, body = self._data_request_content(self.env.user.name)
             self._post_email(subject, body, email_to)
             self._mark_data_requested()

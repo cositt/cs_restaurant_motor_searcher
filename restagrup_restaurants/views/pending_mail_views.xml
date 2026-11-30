@@ -62,9 +62,17 @@
                             <field name="error_message" invisible="not error_message"/>
                         </group>
                     </group>
+                    <div class="alert alert-warning" role="alert" invisible="not translated_language">
+                        Traducido con IA al <field name="translated_language" readonly="1" class="d-inline"/>: revísalo
+                        antes de aprobar. El original en español está debajo.
+                    </div>
                     <group string="Mensaje (editable antes de aprobar)">
                         <field name="subject" readonly="state != 'pending'"/>
                         <field name="body" nolabel="1" colspan="2" readonly="state != 'pending'"/>
+                    </group>
+                    <group string="Original en español" invisible="not translated_language">
+                        <field name="original_subject" readonly="1"/>
+                        <field name="original_body" nolabel="1" colspan="2" readonly="1"/>
                     </group>
                     <group string="Opciones orientativas" invisible="not option_ids">
                         <field name="option_show_restaurants" readonly="1"/>

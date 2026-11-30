@@ -935,7 +935,7 @@ class RestaurantSearchLine(models.Model):
         if not self.env.context.get('restagrup_bulk_send'):
             sent = Markup('<p>%s</p><p><b>%s</b></p><p>%s</p>') % (
                 _('Presupuesto solicitado a %(name)s (%(email)s).') % {'name': self.name, 'email': email_to},
-                subject, body_html)
+                subject, body_html) + self._restagrup_original_mail_html()
             search.message_post_if_exists(sent)
 
     def _quote_request_content(self, values=None):
@@ -1089,7 +1089,7 @@ class RestaurantSearchLine(models.Model):
         for line in lines:
             try:
                 with self.env.cr.savepoint():
-                    if automatic:
+                    if automatic and queue._is_automatic('quote_reminder', line.partner_id):
                         line.action_send_quote_reminder()
                     else:
                         queue._enqueue_quote_reminder(line)

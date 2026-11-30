@@ -236,7 +236,7 @@ class RestaurantSearchLine(models.Model):
         if queue.search_count([('line_id', '=', self.id), ('kind', '=', 'quote_incomplete'), ('state', '!=', 'error')]):
             return
         subject, body = self._quote_incomplete_content(missing, self.search_id.user_id.name or self.env.company.name)
-        if queue._is_automatic('quote_incomplete'):
+        if queue._is_automatic('quote_incomplete', self.partner_id):
             self._post_email(subject, body, self._get_quote_email_to())
             return
         queue.create({
