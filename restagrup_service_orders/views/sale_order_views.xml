@@ -73,4 +73,27 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Ticket 30/11 (tarde, punto 2): el contacto solo ofrece agencias y sus personas, nunca restaurantes -->
+    <record id="crm_lead_view_form_agency_contacts_only" model="ir.ui.view">
+        <field name="name">crm.lead.form.restagrup.agency.contacts.only</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="domain">[('is_restaurant', '=', False), '|', ('parent_id', '=', False), ('parent_id.is_restaurant', '=', False)]</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_order_form_agency_contacts_only" model="ir.ui.view">
+        <field name="name">sale.order.form.restagrup.agency.contacts.only</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="domain">[('is_restaurant', '=', False), '|', ('parent_id', '=', False), ('parent_id.is_restaurant', '=', False)]</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>

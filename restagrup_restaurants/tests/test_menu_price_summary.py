@@ -29,7 +29,7 @@ class TestMenuPriceSummary(TransactionCase):
     def _menu(self, partner, cost):
         return self.Menu.create({'name': 'Menú grupos', 'partner_id': partner.id, 'cost_price': cost})
 
-    def test_foreign_menu_shows_local_currency_name_euros_and_sale(self):
+    def test_foreign_menu_shows_local_currency_name_and_euros_without_sale(self):
         menu = self._menu(self.londres, 20.0)
         with patch(FETCH, return_value={'GBP': 0.8}):  # 1 EUR = 0.8 GBP -> 1 GBP = 1.25 EUR
             menu.action_convert_to_eur()
@@ -37,7 +37,8 @@ class TestMenuPriceSummary(TransactionCase):
         self.assertIn('20,00', summary)
         self.assertIn('GBP', summary)
         self.assertIn('25,00', summary)  # coste en euros
-        self.assertIn('31,25', summary)  # venta: 25 € + 25 %
+        self.assertNotIn('Venta', summary)  # ticket 30/11 (tarde): la venta ya sale en su propio campo
+        self.assertNotIn('31,25', summary)
         self.assertIn('€', summary)
 
     def test_foreign_menu_not_converted_says_so(self):
@@ -50,9 +51,19 @@ class TestMenuPriceSummary(TransactionCase):
         self.assertIn('20,00', summary)
         self.assertNotIn('GBP', summary)
         self.assertNotIn('sin convertir', summary)
-        self.assertIn('24,00', summary)  # venta: 20 € + 20 %
+        self.assertNotIn('Venta', summary)
+        self.assertNotIn('24,00', summary)
 
     def test_summary_is_not_stored_and_follows_the_price(self):
         menu = self._menu(self.madrid, 20.0)
         menu.cost_price = 30.0
         self.assertIn('30,00', menu.price_summary)
+
+    def test_cost_label_has_local_currency_symbol(self):
+        """Ticket 30/11 (tarde, punto 5): «20,00 £» y no «20,00» a secas (la libra puede estar archivada)."""
+        self.assertEqual(self._menu(self.londres, 20.0).cost_price_label, '20,00 £')
+        self.assertEqual(self._menu(self.madrid, 20.0).cost_price_label, '20,00 €')
+
+    def test_preview_form_uses_cost_label(self):
+        arch = self.Menu.get_view(self.env.ref('restagrup_restaurants.view_restaurant_menu_preview_form').id)['arch']
+        self.assertIn('cost_price_label', arch)

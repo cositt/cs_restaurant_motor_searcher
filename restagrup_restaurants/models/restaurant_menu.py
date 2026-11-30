@@ -198,17 +198,26 @@ class RestaurantMenu(models.Model):
         for menu in self:
             menu.price_summary = menu._build_price_summary()
 
+    cost_price_label = fields.Char(
+        string='Coste con su moneda', compute='_compute_cost_price_label',
+        help='El coste por persona con el símbolo de su moneda («20,00 £»), aunque la moneda esté archivada.')
+
+    @api.depends('cost_price', 'currency_id')
+    def _compute_cost_price_label(self):
+        for menu in self:
+            currency = menu.currency_id
+            symbol = currency.symbol or currency.name or '€'
+            menu.cost_price_label = '%s %s' % (_format_amount(menu.cost_price), symbol)
+
     def _build_price_summary(self):
-        """«Coste 20,00 GBP (= 25,00 €) · Venta 31,25 €»: la moneda local con su nombre y los euros al lado."""
+        """«Coste 20,00 GBP (= 25,00 €)»: la moneda local con su nombre y los euros al lado. La venta ya sale en su campo."""
         self.ensure_one()
         if not self.is_foreign_currency:
-            return _('Coste %(cost)s € · Venta %(sale)s €', cost=_format_amount(self.cost_price),
-                     sale=_format_amount(self.sale_price))
+            return _('Coste %(cost)s €', cost=_format_amount(self.cost_price))
         local = '%s %s' % (_format_amount(self.cost_price), self.currency_id.name)
         if not self.exchange_rate:
-            return _('Coste %(local)s (sin convertir a euros) · Venta sin calcular', local=local)
-        return _('Coste %(local)s (= %(eur)s €) · Venta %(sale)s €', local=local,
-                 eur=_format_amount(self.cost_price_eur), sale=_format_amount(self.sale_price))
+            return _('Coste %(local)s (sin convertir a euros)', local=local)
+        return _('Coste %(local)s (= %(eur)s €)', local=local, eur=_format_amount(self.cost_price_eur))
 
     def action_preview_dishes(self):
         """El «ojo»: nombre, precio y platos del menú en una ventana, sin salir de la lista."""
