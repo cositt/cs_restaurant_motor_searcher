@@ -180,7 +180,7 @@
                         <field name="company_currency_id" invisible="1"/>
                         <field name="currency_id" invisible="1"/>
                         <field name="sale_price" readonly="1" string="Venta (€/pers.)"/>
-                        <field name="cost_price" readonly="1" string="Coste (pers.)"/>
+                        <field name="cost_price_label" readonly="1" string="Coste (pers.)"/>
                         <field name="price_summary" readonly="1" string="Precio" class="fw-bold"/>
                     </group>
                     <field name="display_text" readonly="1" nolabel="1" class="text-break" style="white-space: pre-line;"/>
