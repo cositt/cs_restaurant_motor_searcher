@@ -39,3 +39,5 @@ from . import test_conchita_1611
 from . import test_ronda_2011
 from . import test_ronda_2011_edit_menu
 from . import test_reunion_2311_print
+from . import test_ticket_3011_mail_header
+from . import test_ticket_3011_sheet_dishes

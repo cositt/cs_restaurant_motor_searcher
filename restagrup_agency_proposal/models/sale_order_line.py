@@ -75,6 +75,18 @@ class SaleOrderLine(models.Model):
             values['name'] = '%s\n%s' % (values.get('name') or self.name or '', _('AV: %s') % self.restagrup_voucher)
         return values
 
+    def _restagrup_sheet_line_name(self):
+        """Conchita 30/11 (6, opción B): con platos elegidos, la línea de la hoja lleva el servicio, el nombre del menú
+        y solo lo elegido (más lo que el menú incluye siempre), no todas las opciones del menú."""
+        self.ensure_one()
+        name = super()._restagrup_sheet_line_name()
+        search_line = self.restagrup_search_line_id
+        if not (search_line.menu_id and (search_line.agency_choice_notes or '').strip()):
+            return name
+        info = self._restagrup_service_info()
+        title = (name or '').splitlines()[0] if name else ''
+        return '\n'.join(part for part in (title, info['menu_name'], info['menu_text']) if part)
+
     def _restagrup_service_info(self):
         """Datos de una línea de servicio tal como salen en la confirmación, el bono y la hoja del restaurante."""
         self.ensure_one()

@@ -38,7 +38,7 @@ class PurchaseOrderLine(models.Model):
         if sale_line.product_id != self.product_id:
             changes.append(('menu', _('Menú: %(old)s → %(new)s') % {
                 'old': self.product_id.display_name, 'new': sale_line.product_id.display_name}))
-        elif sale_line.name != self.name:
+        elif sale_line._restagrup_sheet_line_name() != self.name:
             changes.append(('notes', _('Observaciones actualizadas')))
         return changes
 

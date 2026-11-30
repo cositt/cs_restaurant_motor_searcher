@@ -215,8 +215,9 @@
                                                 <div class="o_restagrup_rest_actions">
                                                     <a t-if="record.google_maps_url.raw_value" t-att-href="record.google_maps_url.raw_value"
                                                        target="_blank" role="button" class="btn btn-outline-secondary btn-sm">Maps</a>
-                                                    <a t-if="record.phone.raw_value" t-attf-href="tel:{{record.phone.raw_value}}"
-                                                       role="button" class="btn btn-outline-secondary btn-sm"><t t-esc="record.phone.value"/></a>
+                                                    <!-- Conchita 30/11: el teléfono es texto (llamadas por teléfono); escribir = botón verde de WhatsApp -->
+                                                    <span t-if="record.phone.raw_value" class="o_restagrup_rest_phone text-muted small">
+                                                        <i class="fa fa-phone"/> <t t-esc="record.phone.value"/></span>
                                                     <!-- Conchita 24/11: WhatsApp con el teléfono de la tarjeta (módulo cositt_quick_whatsapp) -->
                                                     <button t-if="record.phone.raw_value" name="action_open_whatsapp" type="object"
                                                             class="btn btn-outline-success btn-sm" title="Abrir WhatsApp">
@@ -242,7 +243,8 @@
                                                                   t-esc="step_label"/>
                                                         </t>
                                                     </span>
-                                                    <span t-else="" t-attf-class="badge-etiqueta etiqueta-{{record.etiqueta.raw_value}}">
+                                                    <!-- Conchita 30/11: «Visto» es solo el punto de partida, no se muestra -->
+                                                    <span t-elif="record.etiqueta.raw_value != 'visto'" t-attf-class="badge-etiqueta etiqueta-{{record.etiqueta.raw_value}}">
                                                         <t t-esc="record.etiqueta.value"/>
                                                     </span>
                                                     <span t-attf-class="o_restagrup_quote_amount o_restagrup_price_{{record.price_level_status.raw_value or 'none'}}"
