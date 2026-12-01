@@ -63,10 +63,14 @@ class TestReunion0511Restaurants(TransactionCase):
         page = arch.split('name="restaurant"', 1)[1].split('</page>', 1)[0]
         general = page.split('name="restaurant_general"', 1)[1]
         additional = page.split('name="restaurant_additional"', 1)[1]
-        for field in ('restaurant_iban', 'restaurant_maps_url', 'restaurant_zone', 'restaurant_location_type',
+        for field in ('restaurant_iban', 'restaurant_maps_url', 'restaurant_location_type',
                       'restaurant_has_contract', 'restaurant_currency_code', 'restaurant_min_menu_price'):
             self.assertIn('name="%s"' % field, general.split('name="restaurant_additional"', 1)[0], field)
         self.assertIn('name="restaurant_capacity"', additional)
+        # Reunión 01/12: zona y zonas cercanas junto a la dirección, antes de la pestaña
+        head = arch.split('name="restaurant"', 1)[0]
+        for field in ('restaurant_zone', 'restaurant_nearby_zones'):
+            self.assertIn('name="%s"' % field, head, field)
         self.assertLess(page.index('restaurant_general'), page.index('restaurant_additional'))
 
     # --- margen: 25 % fuera de España (punto 28) ---

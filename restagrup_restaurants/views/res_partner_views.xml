@@ -8,6 +8,10 @@
             <!-- «Es restaurante» fuera de la pestaña: así la pestaña solo existe para restaurantes -->
             <xpath expr="//field[@name='category_id']" position="after">
                 <field name="is_restaurant" invisible="not is_company and not is_restaurant"/>
+                <!-- Reunión 01/12: la zona (propia de Restagrup) y las zonas cercanas (sugerencia) junto a la dirección,
+                     donde se miran al buscar, y no escondidas en la pestaña -->
+                <field name="restaurant_zone" invisible="not is_restaurant"/>
+                <field name="restaurant_nearby_zones" invisible="not is_restaurant"/>
             </xpath>
             <xpath expr="//sheet/notebook" position="inside">
                 <page name="restaurant" string="Restaurante" invisible="not is_restaurant">
@@ -16,8 +20,6 @@
                         <group>
                             <field name="restaurant_iban"/>
                             <field name="restaurant_maps_url" widget="url"/>
-                            <field name="restaurant_zone"/>
-                            <field name="restaurant_nearby_zones"/>
                             <field name="restaurant_location_type"/>
                             <field name="restaurant_has_contract"/>
                         </group>
