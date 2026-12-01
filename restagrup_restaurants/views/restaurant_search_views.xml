@@ -317,6 +317,7 @@
                                     <field name="etiqueta" string="Estado" widget="badge"/>
                                     <field name="quote_client_price_per_person" string="Agencia (€/pers.)"/>
                                     <field name="quote_price_pp" string="Restaurante (€/pers.)"/>
+                                    <field name="quote_price_local" string="Restaurante (su moneda)"/>
                                     <field name="quote_amount" string="Total grupo (€)" optional="hide"/>
                                     <field name="menu_id" string="Menú"/>
                                     <field name="quote_received_date" string="Recibido"/>

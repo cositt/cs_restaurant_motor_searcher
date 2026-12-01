@@ -12,6 +12,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import html2plaintext
 
+from .restaurant_menu import _format_amount
+
 _logger = logging.getLogger(__name__)
 
 GOOGLE_PLACES_TEXTSEARCH_URL = 'https://maps.googleapis.com/maps/api/place/textsearch/json'
@@ -599,6 +601,20 @@ class RestaurantSearchLine(models.Model):
         help='La web del restaurante según Google. Se pide junto al teléfono y pasa a la ficha al añadirlo como contacto.')
     menu_price_local = fields.Char(related='menu_id.price_summary', string='Precio del menú')
     menu_is_foreign = fields.Boolean(related='menu_id.is_foreign_currency')
+    quote_price_local = fields.Char(
+        string='Restaurante (su moneda)', compute='_compute_quote_price_local',
+        help='El precio por persona del restaurante en su moneda, con el cambio guardado. Vacío si cobra en euros.')
+
+    @api.depends('quote_price_pp', 'partner_id.restaurant_currency_code')
+    def _compute_quote_price_local(self):
+        exchange = self.env['restagrup.exchange']
+        company_currency = self.env.company.currency_id
+        for line in self:
+            line.quote_price_local = ''
+            currency = exchange.currency_by_code(line.partner_id.restaurant_currency_code or 'EUR')
+            rate = exchange.eur_per_unit(currency) if currency and currency != company_currency else 0
+            if line.quote_price_pp and rate:
+                line.quote_price_local = '%s %s' % (_format_amount(round(line.quote_price_pp / rate, 2)), currency.name)
     google_details_date = fields.Datetime(
         string='Datos de Google pedidos el', copy=False,
         help='Cuándo se pidió a Google su ficha de contacto (de pago). Con fecha no se vuelve a pedir.')
