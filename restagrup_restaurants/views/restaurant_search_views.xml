@@ -143,6 +143,8 @@
                                     <field name="data_proposal"/>
                                     <field name="data_proposal_summary"/>
                                     <field name="quote_pending_confirmation"/>
+                                    <field name="menu_is_foreign"/>
+                                    <field name="menu_price_local"/>
                                     <field name="google_maps_url"/>
                                     <field name="price_warning"/>
                                     <field name="price_level_status"/>
@@ -251,6 +253,7 @@
                                                           title="Precio por persona a la agencia, con nuestra comisión. Debajo, lo que cobra el restaurante.">
                                                         💶 <t t-esc="record.quote_client_price_per_person.value"/> €/pers.
                                                         <small class="o_restagrup_quote_cost d-block text-muted">coste <t t-esc="record.quote_price_pp.value"/> €/pers.</small>
+                                                        <small class="d-block text-muted" t-if="record.menu_is_foreign.raw_value"><t t-esc="record.menu_price_local.value"/></small>
                                                     </span>
                                                     <span class="o_restagrup_quote_pending" t-if="record.quote_pending_confirmation.raw_value"
                                                           title="La IA propuso este precio a partir de la respuesta del restaurante. Confírmalo para poder elegirlo.">
@@ -358,6 +361,9 @@
                 </group>
                 <group string="2. Revisa y registra (lo rellena la IA; puedes corregirlo)">
                     <field name="quote_price_pp" string="Precio por persona del restaurante (€)"/>
+                    <field name="menu_is_foreign" invisible="1"/>
+                    <field name="menu_price_local" string="En su moneda" readonly="1" invisible="not menu_is_foreign"
+                           class="fw-bold"/>
                     <field name="quote_client_price_per_person" string="Precio a la agencia por persona (€)"/>
                     <field name="quote_amount" string="Total del grupo (€)" readonly="1"/>
                     <field name="partner_id" invisible="1"/>

@@ -66,3 +66,9 @@ class TestIsAgency(TransactionCase):
         arch = self.env['res.partner'].get_view(self.env.ref('base.view_res_partner_filter').id, 'search')['arch']
         self.assertIn('name="restagrup_is_agency"', arch)
         self.assertIn('name="restagrup_is_restaurant"', arch)
+
+    def test_stage_indicator_has_a_blue_border_on_the_lead_form(self):
+        arch = self.env['crm.lead'].get_view(self.env.ref('crm.crm_lead_view_form').id, 'form')['arch']
+        block = arch.split('o_restagrup_stage_indicator', 1)[1].split('</div>', 1)[0]
+        self.assertIn('border-primary', block)
+        self.assertIn('name="stage_id"', block)

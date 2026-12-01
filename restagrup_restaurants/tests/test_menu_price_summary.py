@@ -42,7 +42,8 @@ class TestMenuPriceSummary(TransactionCase):
         self.assertIn('€', summary)
 
     def test_foreign_menu_not_converted_says_so(self):
-        summary = self._menu(self.londres, 20.0).price_summary
+        with patch('odoo.addons.restagrup_restaurants.models.restaurant_menu.RestaurantMenu._restagrup_auto_convert'):  # sin conversión automática: el menú queda sin cambio
+            summary = self._menu(self.londres, 20.0).price_summary
         self.assertIn('GBP', summary)
         self.assertIn('sin convertir', summary)
 

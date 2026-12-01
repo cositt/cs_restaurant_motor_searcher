@@ -57,8 +57,12 @@
                 </div>
             </xpath>
             <xpath expr="//div[hasclass('oe_title')]" position="before">
-                <div class="text-muted mb-1" invisible="not restagrup_doc_number">
-                    Documento <field name="restagrup_doc_number" class="oe_inline fw-bold"/>
+                <!-- Reunión 01/12: el indicador de la fase (petición, presupuesto, expediente…) con borde azul, para verlo -->
+                <div class="mb-2 o_restagrup_stage_indicator" invisible="not restagrup_doc_number">
+                    <span class="d-inline-block border border-primary rounded px-2 py-1 text-primary">
+                        <field name="stage_id" class="oe_inline fw-bold" readonly="1" options="{'no_open': True}"/>
+                        · Documento <field name="restagrup_doc_number" class="oe_inline fw-bold"/>
+                    </span>
                 </div>
                 <!-- Reunión 12/11 (6.6): los servicios en grande, como en su CRM. -->
                 <div class="fs-4 fw-bold mb-2 o_restagrup_services_headline" invisible="not restagrup_services_headline">

@@ -78,10 +78,32 @@ class TestCountryCurrency(TransactionCase):
         self.assertEqual(spain.country_id.code, 'ES')
         self.assertEqual(spain.restaurant_currency_code, 'EUR')
 
-    def test_choosing_the_country_on_the_form_proposes_its_currency(self):
-        partner = self.Partner.new({'name': 'Nuevo', 'is_restaurant': True, 'country_id': self.env.ref('base.tr').id})
-        partner._onchange_country_restaurant_currency()
+    def test_the_currency_follows_the_country(self):
+        partner = self.Partner.create({
+            'name': 'Nuevo', 'is_restaurant': True, 'country_id': self.env.ref('base.tr').id})
         self.assertEqual(partner.restaurant_currency_code, 'TRY')
         partner.country_id = self.env.ref('base.es')
-        partner._onchange_country_restaurant_currency()
         self.assertEqual(partner.restaurant_currency_code, 'EUR')
+
+    def test_without_country_the_currency_is_kept(self):
+        partner = self.Partner.create({'name': 'Galata', 'is_restaurant': True, 'restaurant_currency_code': 'TRY'})
+        self.assertEqual(partner.restaurant_currency_code, 'TRY')
+        partner.country_id = False
+        self.assertEqual(partner.restaurant_currency_code, 'TRY')
+
+    def test_the_currency_can_still_be_corrected_by_hand(self):
+        partner = self.Partner.create({
+            'name': 'Manual', 'is_restaurant': True, 'country_id': self.env.ref('base.es').id})
+        partner.restaurant_currency_code = 'GBP'
+        self.assertEqual(partner.restaurant_currency_code, 'GBP')
+
+    def test_changing_the_country_recalculates_the_menus(self):
+        partner = self.Partner.create({
+            'name': 'Con menú', 'is_restaurant': True, 'country_id': self.env.ref('base.es').id})
+        menu = self.env['restagrup.restaurant.menu'].create({'name': 'Menú', 'partner_id': partner.id, 'cost_price': 100})
+        self.assertEqual(menu.currency_id.name, 'EUR')
+        with patch('odoo.addons.restagrup_restaurants.models.restaurant_menu.RestaurantMenu._restagrup_auto_convert'):
+            partner.country_id = self.env.ref('base.tr')
+        self.assertEqual(partner.restaurant_currency_code, 'TRY')
+        self.assertEqual(menu.currency_id.name, 'TRY')
+        self.assertFalse(menu.exchange_rate)

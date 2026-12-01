@@ -597,6 +597,8 @@ class RestaurantSearchLine(models.Model):
     google_website = fields.Char(
         string='Web (Google)', copy=False,
         help='La web del restaurante según Google. Se pide junto al teléfono y pasa a la ficha al añadirlo como contacto.')
+    menu_price_local = fields.Char(related='menu_id.price_summary', string='Precio del menú')
+    menu_is_foreign = fields.Boolean(related='menu_id.is_foreign_currency')
     google_details_date = fields.Datetime(
         string='Datos de Google pedidos el', copy=False,
         help='Cuándo se pidió a Google su ficha de contacto (de pago). Con fecha no se vuelve a pedir.')
@@ -1394,7 +1396,7 @@ class RestaurantSearchLine(models.Model):
             }
         if self.partner_id and not self.menu_id:
             # Sin pasar por «Leer y guardar el menú»: el precio escrito a mano también queda como menú de la ficha.
-            self.menu_id = self._restagrup_store_menu({'precio_persona': self.quote_price_pp})
+            self.menu_id = self._restagrup_store_menu({'precio_persona': self._restagrup_price_in_menu_currency()})
         self._review_quote_extraction()
         self.write({
             'etiqueta': 'presupuesto_recibido',
@@ -1406,6 +1408,23 @@ class RestaurantSearchLine(models.Model):
         if self.env.context.get('choose_after_register'):
             self._choose_line()
         return {'type': 'ir.actions.act_window_close'}
+
+    def _restagrup_price_in_menu_currency(self):
+        """El precio escrito (en euros) en la moneda del restaurante para su menú: 25 € = 1.250 TRY. Euros o sin
+        cambio conocido: el mismo número."""
+        self.ensure_one()
+        currency = self.env['restagrup.exchange'].currency_by_code(self.partner_id.restaurant_currency_code or 'EUR')
+        if currency == self.env.company.currency_id:
+            return self.quote_price_pp
+        exchange = self.env['restagrup.exchange']
+        rate = exchange.eur_per_unit(currency)
+        if not rate:
+            try:
+                exchange.refresh_rates(currency)
+            except UserError:
+                return self.quote_price_pp
+            rate = exchange.eur_per_unit(currency)
+        return round(self.quote_price_pp / rate, 2) if rate else self.quote_price_pp
 
     def _review_quote_extraction(self):
         """El importe registrado cierra la propuesta de la IA: confirmada si coincide, corregida si no."""

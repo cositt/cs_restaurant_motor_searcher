@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
+import logging
 import re
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools.misc import formatLang
+
+_logger = logging.getLogger(__name__)
 
 COURSES = [
     ('entrante', 'Entrante'),
@@ -260,18 +263,43 @@ class RestaurantMenu(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         default_season = fields.Date.context_today(self).year
-        return super().create([
+        menus = super().create([
             dict(vals, name=name_with_season(vals['name'], vals.get('season') or default_season))
             if vals.get('name') else vals
             for vals in vals_list])
+        menus._restagrup_auto_convert()
+        return menus
 
     def write(self, vals):
-        if not vals.get('name'):
-            return super().write(vals)
-        for menu in self:
-            super(RestaurantMenu, menu).write(
-                dict(vals, name=name_with_season(vals['name'], vals.get('season') or menu.season)))
+        if vals.get('name'):
+            for menu in self:
+                super(RestaurantMenu, menu).write(
+                    dict(vals, name=name_with_season(vals['name'], vals.get('season') or menu.season)))
+        else:
+            super().write(vals)
+        if 'cost_price' in vals or 'partner_id' in vals:
+            self._restagrup_auto_convert()
         return True
+
+    def _restagrup_auto_convert(self):
+        """Reunión 01/12: un menú en otra moneda se pasa a euros solo, con el último cambio guardado (o el del BCE si
+        aún no hay). Si el BCE no responde el menú se guarda igual y se queda sin convertir (el cron diario trae el
+        cambio y «Convertir a euros» sigue ahí)."""
+        pending = self.filtered(lambda m: m.is_foreign_currency and m.cost_price and not m.exchange_rate)
+        if not pending:
+            return
+        exchange = self.env['restagrup.exchange']
+        today = fields.Date.context_today(self)
+        for currency in pending.currency_id:
+            if not exchange.eur_per_unit(currency):
+                try:
+                    exchange.refresh_rates(currency)
+                except UserError:
+                    _logger.warning('Sin cambio del BCE para %s: los menús se quedan sin convertir.', currency.name)
+        for menu in pending:
+            rate = exchange.eur_per_unit(menu.currency_id)
+            if rate:
+                menu.write({'exchange_rate': rate, 'rate_date': today})
 
     @api.model
     def _restagrup_add_season_to_names(self):

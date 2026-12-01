@@ -20,9 +20,9 @@
                     <div class="alert alert-warning" role="alert" invisible="not ai_pending_review">
                         Creado por la IA desde la respuesta del restaurante: revisa platos y precio y pulsa «Revisado».
                     </div>
-                    <div class="alert alert-warning" role="alert" invisible="not is_foreign_currency or exchange_rate">
-                        El restaurante cobra en otra moneda: pulsa «Convertir a euros» para tener el coste en euros y el
-                        precio de venta (cambio del día del Banco Central Europeo).
+                    <div class="alert alert-warning" role="alert" invisible="not is_foreign_currency or exchange_rate or not id">
+                        No se ha podido convertir a euros (el Banco Central Europeo no ha dado el cambio): pulsa
+                        «Convertir a euros» para reintentarlo.
                     </div>
                     <div class="alert alert-info" role="alert" invisible="not similar_menu_id">
                         Ya había uno parecido: <field name="similar_menu_id" class="oe_inline"/>. No se ha tocado.
@@ -108,8 +108,10 @@
                 <field name="company_currency_id" column_invisible="1"/>
                 <field name="season" options="{'enable_formatting': false}"/>
                 <field name="menu_type" optional="show"/>
-                <field name="cost_price"/>
-                <field name="sale_price"/>
+                <field name="is_foreign_currency" column_invisible="1"/>
+                <field name="cost_price_label" string="Coste (su moneda)"/>
+                <field name="cost_price_eur" string="Coste (€)" invisible="not is_foreign_currency"/>
+                <field name="sale_price" string="Precio venta (€)"/>
                 <field name="profit_percent" optional="show"/>
                 <field name="min_pax" optional="show"/>
                 <field name="max_pax" optional="show"/>
@@ -250,8 +252,10 @@
                             <field name="currency_id" column_invisible="1"/>
                             <field name="company_currency_id" column_invisible="1"/>
                             <field name="menu_type"/>
-                            <field name="cost_price"/>
-                            <field name="sale_price"/>
+                            <field name="is_foreign_currency" column_invisible="1"/>
+                            <field name="cost_price_label" string="Coste (su moneda)"/>
+                            <field name="cost_price_eur" string="Coste (€)" invisible="not is_foreign_currency"/>
+                            <field name="sale_price" string="Precio venta (€)"/>
                             <field name="max_pax"/>
                             <button name="action_preview_dishes" type="object" icon="fa-eye" title="Ver los platos"
                                     class="btn-link"/>

@@ -80,9 +80,10 @@ class ResPartner(models.Model):
     restaurant_location_type = fields.Selection(LOCATION_TYPE_SELECTION, string='Ubicación')
     restaurant_has_contract = fields.Boolean(string='Tiene contrato')
     restaurant_currency_code = fields.Selection(
-        CURRENCY_SELECTION, string='Moneda', default='EUR', required=True,
-        help='En la que cobra el restaurante. Sus menús se apuntan en esta moneda y se pasan a euros con el cambio'
-             ' del Banco Central Europeo.',
+        CURRENCY_SELECTION, string='Moneda', required=True,
+        compute='_compute_restaurant_currency_code', store=True, readonly=False, precompute=True,
+        help='En la que cobra el restaurante. Sale de su país y se recalcula al cambiarlo; se puede corregir a mano. '
+             'Sus menús se apuntan en esta moneda y se pasan a euros con el cambio del Banco Central Europeo.',
     )
     restaurant_currency_id = fields.Many2one(
         'res.currency', string='Moneda del restaurante', compute='_compute_restaurant_currency_id')
@@ -157,11 +158,24 @@ class ResPartner(models.Model):
         self.ensure_one()
         return [label for names, label in RESTAURANT_REQUEST_LABELS if any(not self[name] for name in names)]
 
-    @api.onchange('country_id')
-    def _onchange_country_restaurant_currency(self):
-        """Al elegir el país de un restaurante se propone su moneda, si es de las que usa Restagrup."""
-        for partner in self.filtered('is_restaurant'):
-            partner.restaurant_currency_code = partner._restagrup_currency_code_for_country(partner.country_id)
+    def write(self, vals):
+        result = super().write(vals)
+        if 'restaurant_currency_code' in vals or 'country_id' in vals:
+            # Reunión 01/12: al cambiar la moneda del restaurante (a mano o por su país) sus menús se pasan a euros
+            # con el cambio de la nueva moneda (el de la anterior ya no vale).
+            menus = self.restaurant_menu_ids
+            menus.write({'exchange_rate': 0.0, 'rate_date': False})
+            menus._restagrup_auto_convert()
+        return result
+
+    @api.depends('country_id', 'is_restaurant')
+    def _compute_restaurant_currency_code(self):
+        """La moneda de un restaurante sale de su país (reunión 01/12); sin país se queda la que tenga."""
+        for partner in self:
+            if partner.is_restaurant and partner.country_id:
+                partner.restaurant_currency_code = partner._restagrup_currency_code_for_country(partner.country_id)
+            else:
+                partner.restaurant_currency_code = partner.restaurant_currency_code or 'EUR'
 
     @api.model
     def _restagrup_currency_code_for_country(self, country):
