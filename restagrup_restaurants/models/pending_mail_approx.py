@@ -22,6 +22,15 @@ class RestagrupPendingMailOption(models.Model):
     menu_text = fields.Text(string='Contenido del menú')
     currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id, required=True)
     price_per_person = fields.Monetary(string='Precio por persona (IVA incluido)')
+    price_local = fields.Char(
+        string='En su moneda', compute='_compute_price_local',
+        help='El precio por persona en la moneda del restaurante, con su símbolo. Vacío si cobra en euros.')
+
+    @api.depends('price_per_person', 'partner_id.restaurant_currency_code')
+    def _compute_price_local(self):
+        for option in self:
+            option.price_local = option.partner_id.restagrup_local_price_text(option.price_per_person) \
+                if option.partner_id else ''
 
     @api.model
     def _vals_from_menu(self, menu, sequence):

@@ -72,4 +72,6 @@ class SaleOrderQuoteReport(models.Model):
             'hour': _hour_text(line.service_hour),
             'menu_text': menu._render_text(with_price=False) if menu else (line.name or ''),
             'price_pp': line.price_total / line.product_uom_qty,
+            'price_local': restaurant.restagrup_local_price_text(line.price_total / line.product_uom_qty)
+            if restaurant else '',
         }

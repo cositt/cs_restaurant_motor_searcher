@@ -97,7 +97,8 @@ class TestReunion0511Restaurants(TransactionCase):
         self.assertTrue(menu.is_foreign_currency)
 
     def test_foreign_menu_without_rate_has_no_sale_price_yet(self):
-        menu = self._menu(self.praga, 500.0)
+        with patch('odoo.addons.restagrup_restaurants.models.restaurant_menu.RestaurantMenu._restagrup_auto_convert'):  # sin conversión automática: el menú queda sin cambio
+            menu = self._menu(self.praga, 500.0)
         self.assertFalse(menu.exchange_rate)
         self.assertEqual(menu.cost_price_eur, 0.0)
         self.assertEqual(menu.sale_price, 0.0)

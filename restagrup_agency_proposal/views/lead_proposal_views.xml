@@ -88,7 +88,9 @@
                                    decoration-success="price_level_status == 'ok'"
                                    decoration-warning="price_level_status == 'near'"
                                    decoration-danger="price_level_status == 'over'"/>
+                            <field name="client_price_local" string="Agencia (su moneda)" optional="show"/>
                             <field name="quote_price_pp" string="Restaurante (€/pers.)" optional="show"/>
+                            <field name="quote_price_local" string="Restaurante (su moneda)" optional="show"/>
                             <field name="quote_notes" optional="hide"/>
                             <field name="agency_choice_notes" string="Pidió la agencia" optional="show"/>
                             <button name="action_edit_chosen_menu" type="object" icon="fa-pencil" class="btn-link"

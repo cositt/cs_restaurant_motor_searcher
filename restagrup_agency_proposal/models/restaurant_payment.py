@@ -122,6 +122,21 @@ class PurchaseOrder(models.Model):
             sheet.restagrup_amount_to_pay = (
                 0.0 if sheet.restagrup_restaurant_paid else sheet.amount_total - sheet.restagrup_deposit_paid_amount)
 
+    restagrup_total_local = fields.Char(
+        string='Total (su moneda)', compute='_compute_restagrup_amounts_local',
+        help='El total de la hoja en la moneda del restaurante, con su símbolo. Vacío si cobra en euros.')
+    restagrup_to_pay_local = fields.Char(
+        string='Queda por pagar (su moneda)', compute='_compute_restagrup_amounts_local',
+        help='Lo que queda por pagar en la moneda del restaurante, con su símbolo. Vacío si cobra en euros.')
+
+    @api.depends('amount_total', 'restagrup_amount_to_pay', 'partner_id.commercial_partner_id.restaurant_currency_code')
+    def _compute_restagrup_amounts_local(self):
+        for sheet in self:
+            restaurant = sheet.partner_id.commercial_partner_id
+            sheet.restagrup_total_local = restaurant.restagrup_local_price_text(sheet.amount_total) if restaurant else ''
+            sheet.restagrup_to_pay_local = (
+                restaurant.restagrup_local_price_text(sheet.restagrup_amount_to_pay) if restaurant else '')
+
     @api.depends('restagrup_service_date', 'partner_id.commercial_partner_id.restagrup_payment_terms',
                  'partner_id.commercial_partner_id.restagrup_payment_hours', 'restagrup_deposit_paid', 'create_date')
     def _compute_restagrup_payment_due_date(self):

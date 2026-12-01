@@ -48,6 +48,7 @@
                                 <div style="font-size: 22px; font-weight: bold;"
                                      t-out="row['price_per_person']"
                                      t-options='{"widget": "monetary", "display_currency": currency}'/>
+                                <div t-if="row.get('price_local')" style="color: #666;" t-out="row['price_local']"/>
                                 <div style="color: #666;">por persona</div>
                             </td>
                         </tr>

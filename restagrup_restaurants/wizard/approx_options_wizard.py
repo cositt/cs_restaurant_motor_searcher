@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import Command, _, fields, models
+from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -88,3 +88,9 @@ class ApproxOptionsWizardLine(models.TransientModel):
     menu_type = fields.Selection(related='menu_id.menu_type')
     currency_id = fields.Many2one(related='menu_id.company_currency_id')
     price_per_person = fields.Monetary(related='menu_id.sale_price', string='Precio por persona', store=True)
+    price_local = fields.Char(string='En su moneda', compute='_compute_price_local')
+
+    @api.depends('price_per_person', 'partner_id.restaurant_currency_code')
+    def _compute_price_local(self):
+        for line in self:
+            line.price_local = line.partner_id.restagrup_local_price_text(line.price_per_person) if line.partner_id else ''

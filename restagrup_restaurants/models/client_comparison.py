@@ -82,6 +82,7 @@ class RestaurantSearchComparison(models.Model):
             'name': line.name if visible else _('Opción %s', index),
             'partner': line.partner_id if visible else line.partner_id.browse(),
             'price_per_person': line.quote_client_price_per_person,
+            'price_local': line.partner_id.restagrup_local_price_text(line.quote_client_price_per_person) if visible else '',
             'menu': line.menu_id,
             'menu_text': line.menu_id._render_text(with_price=False) if line.menu_id else '',
             'notes': line.quote_notes or '',
