@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -33,5 +33,18 @@ class MenuSelectionWizardLine(models.TransientModel):
     product_tmpl_id = fields.Many2one('product.template', string='Menú', required=True)
     restaurant_price = fields.Float(related='product_tmpl_id.standard_price', string='Precio del restaurante (€)')
     client_price = fields.Float(related='product_tmpl_id.restagrup_client_price', string='Precio al cliente (€)')
+    restaurant_price_local = fields.Char(
+        string='Restaurante (su moneda)', compute='_compute_prices_local',
+        help='El precio del restaurante en su moneda, con su símbolo. Vacío si cobra en euros.')
+    client_price_local = fields.Char(
+        string='Cliente (su moneda)', compute='_compute_prices_local',
+        help='El precio al cliente en la moneda del restaurante. Vacío si cobra en euros.')
     selected = fields.Boolean(string='Incluir', default=False)
+
+    @api.depends('product_tmpl_id', 'restaurant_price', 'client_price')
+    def _compute_prices_local(self):
+        for line in self:
+            restaurant = line.product_tmpl_id.restaurant_id
+            line.restaurant_price_local = restaurant.restagrup_local_price_text(line.restaurant_price) if restaurant else ''
+            line.client_price_local = restaurant.restagrup_local_price_text(line.client_price) if restaurant else ''
     quantity = fields.Float(string='Cantidad', default=1.0)

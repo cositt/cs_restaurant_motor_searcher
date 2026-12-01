@@ -113,3 +113,15 @@ class TestAutoFx(TransactionCase):
     def test_local_price_text_is_empty_for_euro_restaurants_or_without_rate(self):
         self.assertEqual(self._restaurant('EUR').restagrup_local_price_text(10.0), '')
         self.assertEqual(self._restaurant().restagrup_local_price_text(10.0), '')  # sin cambio guardado
+
+    def test_search_line_shows_both_currencies_in_every_price(self):
+        self._rate(50.0)
+        partner = self._restaurant()
+        lead = self.env['crm.lead'].create({'name': 'Grupo'})
+        search = self.env['restagrup.restaurant.search'].create({'lead_id': lead.id, 'city': 'Estambul', 'min_capacity': 10})
+        line = self.env['restagrup.restaurant.search.line'].create({
+            'search_id': search.id, 'source': 'google', 'name': 'Rest Cambio', 'partner_id': partner.id,
+            'quote_price_pp': 10.0})
+        self.assertIn('500,00', line.quote_price_local)
+        self.assertIn('500,00', line._quote_price_text())
+        self.assertTrue(line.client_price_local or not (line.quote_client_price_per_person or line.known_price_pp))

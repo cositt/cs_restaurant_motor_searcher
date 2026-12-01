@@ -88,7 +88,9 @@
                                            decoration-success="price_level_status == 'ok'"
                                            decoration-warning="price_level_status == 'near'"
                                            decoration-danger="price_level_status == 'over'"/>
+                                    <field name="client_price_local" string="Agencia (su moneda)" optional="show"/>
                                     <field name="quote_price_pp" string="Restaurante (€/pers.)" optional="show"/>
+                                    <field name="quote_price_local" string="Restaurante (su moneda)" optional="show"/>
                                     <field name="menu_id" optional="show"/>
                                     <field name="partner_menu_count" string="Menús en ficha" optional="show"/>
                                     <field name="capacity" optional="show"/>
@@ -130,6 +132,8 @@
                                     <field name="quote_amount"/>
                                     <field name="quote_price_pp"/>
                                     <field name="quote_client_price_per_person"/>
+                                    <field name="client_price_local"/>
+                                    <field name="quote_price_local"/>
                                     <field name="quote_days_pending"/>
                                     <field name="quote_is_stale"/>
                                     <field name="quote_availability_pending"/>
@@ -252,13 +256,14 @@
                                                           t-if="record.quote_price_pp.raw_value and !record.quote_pending_confirmation.raw_value"
                                                           title="Precio por persona a la agencia, con nuestra comisión. Debajo, lo que cobra el restaurante.">
                                                         💶 <t t-esc="record.quote_client_price_per_person.value"/> €/pers.
-                                                        <small class="o_restagrup_quote_cost d-block text-muted">coste <t t-esc="record.quote_price_pp.value"/> €/pers.</small>
-                                                        <small class="d-block text-muted" t-if="record.menu_is_foreign.raw_value"><t t-esc="record.menu_price_local.value"/></small>
+                                                        <small class="d-block text-muted" t-if="record.client_price_local.raw_value"><t t-esc="record.client_price_local.value"/> a la agencia</small>
+                                                        <small class="o_restagrup_quote_cost d-block text-muted">coste <t t-esc="record.quote_price_pp.value"/> €/pers.<t t-if="record.quote_price_local.raw_value"> (<t t-esc="record.quote_price_local.value"/>)</t></small>
                                                     </span>
                                                     <span class="o_restagrup_quote_pending" t-if="record.quote_pending_confirmation.raw_value"
                                                           title="La IA propuso este precio a partir de la respuesta del restaurante. Confírmalo para poder elegirlo.">
                                                         💶 <t t-esc="record.quote_client_price_per_person.value"/> €/pers. · propuesto por IA, sin confirmar
-                                                        <small class="o_restagrup_quote_cost d-block text-muted">coste <t t-esc="record.quote_price_pp.value"/> €/pers.</small>
+                                                        <small class="d-block text-muted" t-if="record.client_price_local.raw_value"><t t-esc="record.client_price_local.value"/> a la agencia</small>
+                                                        <small class="o_restagrup_quote_cost d-block text-muted">coste <t t-esc="record.quote_price_pp.value"/> €/pers.<t t-if="record.quote_price_local.raw_value"> (<t t-esc="record.quote_price_local.value"/>)</t></small>
                                                     </span>
                                                     <span class="badge text-bg-warning" t-if="record.quote_availability_pending.raw_value"
                                                           title="Cotización con el menú de su ficha: el restaurante aún no ha confirmado que tenga sitio">Disponibilidad sin confirmar</span>
@@ -316,6 +321,7 @@
                                     <field name="name" string="Restaurante"/>
                                     <field name="etiqueta" string="Estado" widget="badge"/>
                                     <field name="quote_client_price_per_person" string="Agencia (€/pers.)"/>
+                                    <field name="client_price_local" string="Agencia (su moneda)"/>
                                     <field name="quote_price_pp" string="Restaurante (€/pers.)"/>
                                     <field name="quote_price_local" string="Restaurante (su moneda)"/>
                                     <field name="quote_amount" string="Total grupo (€)" optional="hide"/>
@@ -365,7 +371,11 @@
                     <field name="menu_is_foreign" invisible="1"/>
                     <field name="menu_price_local" string="En su moneda" readonly="1" invisible="not menu_is_foreign"
                            class="fw-bold"/>
+                    <field name="quote_price_local" string="Restaurante (su moneda)" readonly="1"
+                           invisible="not quote_price_local"/>
                     <field name="quote_client_price_per_person" string="Precio a la agencia por persona (€)"/>
+                    <field name="client_price_local" string="Agencia (su moneda)" readonly="1"
+                           invisible="not client_price_local"/>
                     <field name="quote_amount" string="Total del grupo (€)" readonly="1"/>
                     <field name="partner_id" invisible="1"/>
                     <field name="menu_id" invisible="not partner_id" options="{'no_create': True}"

@@ -229,8 +229,9 @@ class LeadProposalWizard(models.TransientModel):
         self.ensure_one()
         blocks = []
         for section in self.lead_id._restagrup_proposal_sections():
-            options = '\n'.join('  • %s — %s € por persona%s' % (
+            options = '\n'.join('  • %s — %s € por persona%s%s' % (
                 row['line'].name, formatLang(self.env, row['price_per_person'], digits=2),
+                (' (%s)' % row['price_local']) if row.get('price_local') else '',
                 (' · %s' % row['menu'].name) if row['menu'] else '') for row in section['rows'])
             blocks.append('%s\n%s' % (section['label'], options))
         return _(

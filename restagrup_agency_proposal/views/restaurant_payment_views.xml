@@ -18,8 +18,10 @@
                 <field name="restagrup_payment_due_date"/>
                 <field name="restagrup_payment_terms"/>
                 <field name="amount_total" sum="Total"/>
+                <field name="restagrup_total_local" optional="show"/>
                 <field name="restagrup_deposit_paid_amount" optional="show"/>
                 <field name="restagrup_amount_to_pay" sum="Queda por pagar"/>
+                <field name="restagrup_to_pay_local" optional="show"/>
                 <field name="restagrup_has_bank"/>
                 <field name="restagrup_bank_request_date" optional="show"/>
                 <field name="restagrup_payment_due"/>

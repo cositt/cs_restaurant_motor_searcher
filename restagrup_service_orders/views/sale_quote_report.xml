@@ -40,7 +40,7 @@
                     </tr>
                 </table>
                 <div style="white-space: pre-line; text-transform: uppercase; border-top:1px dashed #000; border-bottom:1px dashed #000; padding:8px 0; margin:8px 0;" t-out="service['menu_text']"/>
-                <p style="font-weight:bold;">PRECIO NETO: <span t-out="service['price_pp']" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/> por persona (IVA incluido)</p>
+                <p style="font-weight:bold;">PRECIO NETO: <span t-out="service['price_pp']" t-options="{'widget': 'monetary', 'display_currency': doc.currency_id}"/><t t-if="service.get('price_local')"> (<span t-out="service['price_local']"/>)</t> por persona (IVA incluido)</p>
             </div>
 
             <div style="border-top:1px solid #000; padding-top:8px; margin-top:12px;">

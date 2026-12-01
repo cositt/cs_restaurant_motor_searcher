@@ -17,7 +17,9 @@
                         <field name="product_tmpl_id" readonly="1"/>
                         <field name="quantity"/>
                         <field name="restaurant_price" readonly="1"/>
+                        <field name="restaurant_price_local" readonly="1"/>
                         <field name="client_price" readonly="1"/>
+                        <field name="client_price_local" readonly="1"/>
                     </list>
                 </field>
                 <footer>

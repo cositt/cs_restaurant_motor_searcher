@@ -109,8 +109,9 @@ class ClientComparisonWizard(models.TransientModel):
 
     def _fw_review_proposal(self):
         search = self.search_id
-        options = '\n'.join('• %s — %s € por persona%s' % (
+        options = '\n'.join('• %s — %s € por persona%s%s' % (
             row['name'], formatLang(self.env, row['price_per_person'], digits=2),
+            (' (%s)' % row['price_local']) if row.get('price_local') else '',
             (' · %s' % row['menu'].name) if row['menu'] else '')
             for row in search.restagrup_comparison_rows())
         return _(

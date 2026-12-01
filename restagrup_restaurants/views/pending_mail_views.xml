@@ -82,6 +82,7 @@
                                 <field name="menu_name"/>
                                 <field name="currency_id" column_invisible="1"/>
                                 <field name="price_per_person"/>
+                                <field name="price_local"/>
                             </list>
                         </field>
                     </group>

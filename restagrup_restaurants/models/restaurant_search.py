@@ -601,6 +601,16 @@ class RestaurantSearchLine(models.Model):
         help='La web del restaurante según Google. Se pide junto al teléfono y pasa a la ficha al añadirlo como contacto.')
     menu_price_local = fields.Char(related='menu_id.price_summary', string='Precio del menú')
     menu_is_foreign = fields.Boolean(related='menu_id.is_foreign_currency')
+    client_price_local = fields.Char(
+        string='Agencia (su moneda)', compute='_compute_client_price_local',
+        help='El precio por persona a la agencia en la moneda del restaurante (con el cambio guardado). Vacío si cobra en euros.')
+
+    @api.depends('quote_client_price_per_person', 'known_price_pp', 'partner_id.restaurant_currency_code')
+    def _compute_client_price_local(self):
+        for line in self:
+            price = line.quote_client_price_per_person or line.known_price_pp
+            line.client_price_local = line.partner_id.restagrup_local_price_text(price) if line.partner_id else ''
+
     quote_price_local = fields.Char(
         string='Restaurante (su moneda)', compute='_compute_quote_price_local',
         help='El precio por persona del restaurante en su moneda, con el cambio guardado. Vacío si cobra en euros.')
@@ -1317,8 +1327,11 @@ class RestaurantSearchLine(models.Model):
         """«19,00 €/pers. (570,00 € el grupo)» para el historial."""
         self.ensure_one()
         fmt = self.env['restagrup.pricing'].format_amount
-        return _('%(pp)s €/pers. (%(total)s € el grupo)') % {
+        text = _('%(pp)s €/pers. (%(total)s € el grupo)') % {
             'pp': fmt(self.quote_price_pp), 'total': fmt(self.quote_amount)}
+        if self.quote_price_local:
+            text = _('%(text)s · %(local)s/pers.') % {'text': text, 'local': self.quote_price_local}
+        return text
 
     @api.model
     def _restagrup_with_vat(self, data):
