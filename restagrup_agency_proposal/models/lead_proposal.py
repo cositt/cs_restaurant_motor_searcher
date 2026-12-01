@@ -202,12 +202,14 @@ class LeadProposalWizard(models.TransientModel):
 
     @api.model
     def _default_body_text(self, lead=None):
-        """«Hola Erika,» con el nombre del contacto de la agencia si lo hay (ronda 01/12, punto 2)."""
+        """«Hola Erika,» con el nombre del contacto de la agencia si lo hay (ronda 01/12, punto 2) y firmado por el
+        comercial asignado a la petición, o por la compañía si no hay (nunca el usuario del cron)."""
         name = ((lead.contact_name or lead.partner_id.name) if lead else '') or ''
         greeting = _('Hola %s,') % name.strip() if name.strip() else _('Hola,')
+        signer = (lead.user_id.name if lead else '') or self.env.company.name
         return greeting + _('\n\nTe enviamos la propuesta de restaurantes para vuestro grupo, con el menú y el precio por'
                             ' persona de cada opción, servicio a servicio, para que elijas la que mejor os encaje.'
-                            '\n\nUn saludo,')
+                            '\n\nUn saludo,') + '\n' + signer
 
     def _restagrup_firewall_log_target(self):
         return self.lead_id
