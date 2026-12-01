@@ -68,6 +68,10 @@ class ResPartner(models.Model):
         string='Horario buscado en su web el', copy=False,
         help='Cuándo se intentó leer el horario de la web del restaurante. Con fecha y horario rellenos, el horario '
              'salió de la web con IA y no está confirmado; si no se encontró, no se vuelve a buscar.')
+    restaurant_hours_web_attempts = fields.Integer(
+        string='Intentos fallidos de leer el horario', copy=False, default=0,
+        help='Veces que falló leer el horario de su web (web caída o IA sin respuesta). Los que fallan pasan al final '
+             'de la cola y, tras el segundo fallo, se descartan para no insistir.')
     restaurant_zone_lookup_date = fields.Datetime(
         string='Zona buscada el', copy=False,
         help='Cuándo se buscó la zona en OpenStreetMap. Con fecha y zona rellena, la zona es automática y puede '
