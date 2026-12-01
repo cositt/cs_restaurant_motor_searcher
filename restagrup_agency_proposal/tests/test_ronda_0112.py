@@ -29,6 +29,18 @@ class TestRonda0112(ProposalSetup, TransactionCase):
         lead = self.env['crm.lead'].create({'name': 'Grupo sin contacto'})
         self.assertTrue(self._wizard(lead).body.startswith('Hola,\n'))
 
+    def test_body_is_signed_by_the_assigned_salesperson(self):
+        user = self.env['res.users'].create({'name': 'Marta Comercial', 'login': 'marta.comercial@example.test'})
+        self.lead.user_id = user
+        body = self._wizard().body
+        self.assertTrue(body.startswith('Hola Erika Zarandona,'))
+        self.assertTrue(body.rstrip().endswith('Un saludo,\nMarta Comercial'))
+
+    def test_signature_falls_back_to_the_company_without_salesperson(self):
+        self.lead.user_id = False
+        body = self._wizard().body
+        self.assertTrue(body.rstrip().endswith('Un saludo,\n%s' % self.env.company.name))
+
     # --- 3. ocultar opciones de la propuesta ---
 
     def _names(self, search):
