@@ -4,7 +4,7 @@
     <template id="booking_header">
         <h2 style="text-align: center; border-bottom: 1px solid #888; padding-bottom: 6px;" t-out="title"/>
         <table style="width: 70%; margin-bottom: 12px;">
-            <tr><td style="color: #555; padding: 2px 0;">DOCUMENTO Nº</td><td t-out="doc.name"/></tr>
+            <tr><td style="color: #555; padding: 2px 0;">DOCUMENTO Nº</td><td t-out="doc.restagrup_document_number()"/></tr>
             <tr><td style="color: #555; padding: 2px 0;">GRUP. REF</td>
                 <td t-out="doc.client_order_ref or doc.opportunity_id.name or ''"/></tr>
             <!-- Orden de Conchita (11/11): agencia; contacto de la agencia con su teléfono; al final Restagrup, el
@@ -99,7 +99,7 @@
                 <t t-set="services" t-value="doc.restagrup_document_services()"/>
                 <h2 style="text-align: center; border-bottom: 1px solid #888; padding-bottom: 6px;">CONFIRMACIÓN DE RESERVA RESTAURANTE</h2>
                 <table style="width: 70%; margin-bottom: 12px;">
-                    <tr><td style="color: #555; padding: 2px 0;">DOCUMENTO Nº</td><td t-out="sale.name"/></tr>
+                    <tr><td style="color: #555; padding: 2px 0;">DOCUMENTO Nº</td><td t-out="sale.restagrup_document_number()"/></tr>
                     <tr t-if="services"><td style="color: #555; padding: 2px 0;">FECHA SERVICIO</td><td t-out="services[0]['date']"/></tr>
                     <tr t-if="services and services[0]['hour']"><td style="color: #555; padding: 2px 0;">HORA</td><td t-out="services[0]['hour']"/></tr>
                     <tr><td style="color: #555; padding: 2px 0;">GRUP. REF</td>

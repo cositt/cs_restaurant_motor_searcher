@@ -13,7 +13,7 @@ class TestLeadContactOnlyAgencies(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         Partner = cls.env['res.partner']
-        cls.agency = Partner.create({'name': 'Agencia Solo Contacto', 'is_company': True})
+        cls.agency = Partner.create({'name': 'Agencia Solo Contacto', 'is_company': True, 'is_agency': True})
         cls.agency_person = Partner.create({'name': 'Persona Agencia', 'parent_id': cls.agency.id})
         cls.restaurant = Partner.create({'name': 'Restaurante Solo Contacto', 'is_company': True, 'is_restaurant': True})
         cls.restaurant_person = Partner.create({'name': 'Persona Restaurante', 'parent_id': cls.restaurant.id})

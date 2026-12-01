@@ -66,7 +66,7 @@ class TestReunion0511Medio(TransactionCase):
         for field in ('agency_trade_name', 'agency_payment_mode', 'ref'):
             self.assertIn('name="%s"' % field, block, field)
         tag = re.search(r'<group[^>]*name="agency_data"[^>]*>', arch).group(0)
-        self.assertIn('is_restaurant', tag)
+        self.assertIn('is_agency', tag)  # reunión 01/12: solo las fichas marcadas «Es agencia»
 
     # --- AV / voucher por servicio (punto 19) ---
 

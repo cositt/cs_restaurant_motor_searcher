@@ -354,7 +354,7 @@
                     <field name="quote_raw_text" nolabel="1" colspan="2"
                            placeholder="Pega aquí el correo o el menú tal cual lo manda el restaurante (con el precio por persona)..."/>
                     <button name="action_extract_quote_from_text" type="object" icon="fa-magic"
-                            string="Leer con IA: precio y menú" class="btn-primary"/>
+                            string="Leer y guardar el menú" class="btn-primary"/>
                 </group>
                 <group string="2. Revisa y registra (lo rellena la IA; puedes corregirlo)">
                     <field name="quote_price_pp" string="Precio por persona del restaurante (€)"/>
@@ -373,7 +373,8 @@
                     <field name="quote_notes"/>
                 </group>
                 <footer>
-                    <button name="action_register_quote" type="object" string="Registrar" class="btn-primary"/>
+                    <button name="action_register_quote" type="object" string="Registrar" class="btn-primary"
+                            context="{'restagrup_ask_contact': True}"/>
                     <button string="Cancelar" special="cancel" class="btn-secondary"/>
                 </footer>
                 <chatter/>
@@ -440,6 +441,7 @@
             <form string="Añadir y abrir la ficha">
                 <div class="alert alert-info" role="status">
                     <field name="message" readonly="1"/>
+                    <field name="then_register" invisible="1"/>
                 </div>
                 <p>Al añadirlo se piden a Google su teléfono y su web (consulta de pago). Si ya existe una ficha con ese
                     lugar de Google, se usa esa y no se duplica.</p>

@@ -104,7 +104,7 @@ class TestSearchScreenConchita(TransactionCase):
         view = self.env.ref('restagrup_restaurants.view_restaurant_search_line_quote_form')
         arch = self.env['restagrup.restaurant.search.line'].get_view(view_id=view.id)['arch']
         self.assertEqual(arch.count('name="quote_raw_text"'), 1)
-        self.assertIn('Leer con IA: precio y menú', arch)
+        self.assertIn('Leer y guardar el menú', arch)
         self.assertIn('1. Pega la respuesta del restaurante', arch)
 
     def test_card_button_says_paste_reply(self):

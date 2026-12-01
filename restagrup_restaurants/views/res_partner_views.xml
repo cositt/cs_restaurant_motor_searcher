@@ -131,4 +131,16 @@
         <field name="state">code</field>
         <field name="code">action = records.action_complete_hours_web()</field>
     </record>
+
+    <!-- Reunión 01/12: filtro «Es restaurante» en Contactos (junto a «Es agencia») -->
+    <record id="view_partner_search_is_restaurant" model="ir.ui.view">
+        <field name="name">res.partner.search.restagrup.is.restaurant</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='inactive']" position="before">
+                <filter name="restagrup_is_restaurant" string="Es restaurante" domain="[('is_restaurant', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>

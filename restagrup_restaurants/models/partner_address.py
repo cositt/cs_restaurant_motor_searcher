@@ -17,6 +17,15 @@ PASTED_ADDRESS = re.compile(
     re.IGNORECASE)
 
 
+# Nombres con los que Google (o la gente) escribe un país y que no son su nombre en Odoo (ya sin tildes).
+COUNTRY_ALIASES = {
+    'TR': ('turkiye', 'turkey', 'turquia'),
+    'GB': ('uk', 'reino unido', 'united kingdom', 'great britain'),
+    'CZ': ('czechia', 'czech republic', 'republica checa', 'chequia'),
+    'US': ('usa', 'united states', 'estados unidos', 'united states of america'),
+}
+
+
 # Provincia por las dos primeras cifras del código postal (códigos de provincia del INE -> res.country.state).
 ZIP_PREFIX_STATE = {
     '01': 'VI', '02': 'AB', '03': 'A', '04': 'AL', '05': 'AV', '06': 'BA', '07': 'PM', '08': 'B', '09': 'BU',
@@ -59,6 +68,19 @@ class ResPartnerPastedAddress(models.Model):
         if vals.get('city') or current_city or not vals.get('street'):
             return vals
         return self._restagrup_split_address_vals(vals)
+
+    @api.model
+    def _restagrup_country_from_address(self, address):
+        """El país con el que acaba una dirección de Google («…, 34425 Beyoğlu/İstanbul, Türkiye»), o un país vacío
+        si no acaba en el nombre de uno (en español, inglés o con los alias habituales)."""
+        last = _place_key((address or '').rsplit(',', 1)[-1])
+        if not last:
+            return self.env['res.country']
+        for country in self.env['res.country'].search([]):
+            names = {_place_key(country.with_context(lang=lang).name) for lang in ('es_ES', 'en_US')}
+            if last in names or last in COUNTRY_ALIASES.get(country.code, ()):
+                return country
+        return self.env['res.country']
 
     @api.model
     def _restagrup_split_address_vals(self, vals):

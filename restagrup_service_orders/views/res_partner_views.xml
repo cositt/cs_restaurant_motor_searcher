@@ -35,6 +35,30 @@
         </field>
     </record>
 
+    <!-- «Es agencia», junto a «Es restaurante»; una agencia no puede ser restaurante -->
+    <record id="view_partner_form_is_agency" model="ir.ui.view">
+        <field name="name">res.partner.form.restagrup.is.agency</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="is_agency" invisible="(not is_company and not is_agency) or is_restaurant"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_partner_search_is_agency" model="ir.ui.view">
+        <field name="name">res.partner.search.restagrup.is.agency</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='inactive']" position="before">
+                <filter name="restagrup_is_agency" string="Es agencia" domain="[('is_agency', '=', True)]"/>
+                <separator/>
+            </xpath>
+        </field>
+    </record>
+
     <!-- Ficha de agencia como la de su CRM: arriba los datos de facturación; debajo, los datos adicionales. -->
     <record id="view_partner_form_agency_data" model="ir.ui.view">
         <field name="name">res.partner.form.restagrup.agency.data</field>
@@ -43,7 +67,7 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='vat']/../.." position="after">
                 <group name="agency_data" string="Datos adicionales de la agencia" col="4"
-                       invisible="not is_company or is_restaurant">
+                       invisible="not is_agency">
                     <field name="agency_trade_name"/>
                     <field name="ref" string="Código"/>
                     <field name="agency_payment_mode" widget="radio" options="{'horizontal': true}"/>

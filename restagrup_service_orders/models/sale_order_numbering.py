@@ -29,6 +29,17 @@ class SaleOrderNumbering(models.Model):
             candidate = '%s-%s' % (base, suffix)
         return candidate
 
+    def restagrup_document_number(self):
+        """Nº de documento para los PDF: el del grupo en su fase actual (PET/PRE/EXP/TER…), con el -2, -3 si es un
+        presupuesto posterior. El nombre del pedido sigue siendo el de la petición (reunión 01/12)."""
+        self.ensure_one()
+        lead = self.opportunity_id
+        base = lead._restagrup_locator() if lead else False
+        if not base or not lead.restagrup_doc_number:
+            return self.name
+        suffix = self.name[len(base):] if (self.name or '').startswith(base) else ''
+        return lead.restagrup_doc_number + suffix
+
     @api.depends('restagrup_service_date')
     def _compute_validity_date(self):
         """Vale hasta el día del servicio, nunca después; sin servicio, la validez estándar."""
