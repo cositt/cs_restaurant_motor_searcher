@@ -31,7 +31,7 @@ MANUAL_BATCH_LIMIT = 50
 CRON_BATCH_LIMIT = 20
 MAX_FAILED_ATTEMPTS = 2
 PAUSE_SECONDS = 2  # entre fichas: la IA gratuita limita las peticiones (429)
-MAX_FAILURE_STREAK = 3  # tres fallos seguidos: algo va mal, se para la ronda
+MAX_FAILURE_STREAK = 3  # la IA falla tres veces seguidas (límite 429, caída): se para la ronda
 
 HOURS_SYSTEM_PROMPT = """\
 Eres un asistente que lee el texto de la web de un restaurante. Devuelve SOLO un objeto JSON con la clave "horario":
@@ -63,8 +63,10 @@ class ResPartnerWebHours(models.Model):
             vals['restaurant_hours_web_date'] = fields.Datetime.now()
         self.write(vals)
 
-    def _restagrup_complete_hours_from_web(self):
-        """Rellena el horario vacío desde la web del restaurante. Devuelve True si se rellenó."""
+    def _restagrup_complete_hours_from_web(self, stats=None):
+        """Rellena el horario vacío desde la web del restaurante. Devuelve True si se rellenó.
+        `stats` (dict opcional) recoge si se llamó a la IA y si falló, para que la ronda sepa si la IA va mal."""
+        stats = {} if stats is None else stats
         self.ensure_one()
         website = (self.website or '').strip()
         if self.restaurant_opening_hours or not website or urlparse(website).scheme not in ('http', 'https'):
@@ -86,7 +88,9 @@ class ResPartnerWebHours(models.Model):
             self.write(mark)
             return False
         data, _provider = self.env['restagrup.llm.connector'].extract_json(HOURS_SYSTEM_PROMPT, content)
+        stats['ai_called'] = True
         if data is None:
+            stats['ai_failed'] = True
             self._restagrup_hours_web_failed()  # la IA no respondió: un reintento al final de la ronda
             return False
         hours = str((data or {}).get('horario') or '').strip()[:MAX_HOURS_CHARS]
@@ -111,17 +115,19 @@ class ResPartnerWebHours(models.Model):
         for index, partner in enumerate(pending):
             if index and pause:
                 time.sleep(pause)
-            attempts_before = partner.restaurant_hours_web_attempts
+            stats = {}
             try:
                 with self.env.cr.savepoint():
-                    partner._restagrup_complete_hours_from_web()
+                    partner._restagrup_complete_hours_from_web(stats)
             except Exception:  # una web rara no debe tumbar la ronda entera
                 _logger.exception('Horario desde la web: fallo inesperado en la ficha %s', partner.id)
                 partner._restagrup_hours_web_failed()
-            failed = partner.restaurant_hours_web_attempts > attempts_before
-            streak = streak + 1 if failed else 0
+            if stats.get('ai_failed'):
+                streak += 1  # solo cuenta la IA: una web muerta no dice nada de ella
+            elif stats.get('ai_called'):
+                streak = 0
             if streak >= MAX_FAILURE_STREAK:
-                _logger.warning('Horario desde la web: %s fallos seguidos, se para la ronda', streak)
+                _logger.warning('Horario desde la web: la IA falla %s veces seguidas, se para la ronda', streak)
                 break
         return len(pending)
 

@@ -152,10 +152,10 @@ class TestHoursFromWeb(TransactionCase):
         good = self._restaurant('Buena', website='https://buena.example')
         original = type(broken)._restagrup_complete_hours_from_web
 
-        def flaky(record):
+        def flaky(record, stats=None):
             if record.id == broken.id:
                 raise ValueError('boom')
-            return original(record)
+            return original(record, stats)
 
         with patch.object(type(broken), '_restagrup_complete_hours_from_web', flaky), \
                 patch(REQUESTS_GET, return_value=_page(HOME)), \
@@ -197,3 +197,19 @@ class TestHoursFromWeb(TransactionCase):
                 patch('odoo.addons.restagrup_restaurants.models.partner_web_hours.time.sleep') as sleep:
             self.Partner._restagrup_hours_web_batch(limit=500, pause=2)
         self.assertEqual(sleep.call_count, 2)
+
+    def test_dead_websites_do_not_stop_the_round(self):
+        """Webs muertas no cuentan para cortar la ronda: solo los fallos de la IA."""
+        dead = self.Partner.browse([self._restaurant('D%d' % i, website='https://d%d.example' % i).id for i in range(5)])
+        alive = self._restaurant('Viva', website='https://viva.example')
+        self._isolate(dead | alive)
+        import requests
+
+        def get(url, **kw):
+            if 'viva' in url:
+                return _page(HOME)
+            raise requests.RequestException('muerta')
+
+        with patch(REQUESTS_GET, side_effect=get), patch(EXTRACT, return_value=({'horario': 'L-D 12:00-23:00'}, 'groq')):
+            self.Partner._restagrup_hours_web_batch(limit=500)
+        self.assertEqual(alive.restaurant_opening_hours, 'L-D 12:00-23:00')
