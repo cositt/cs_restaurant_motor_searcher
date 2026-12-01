@@ -46,3 +46,4 @@ from . import test_ticket_3011_translate
 from . import test_ticket_3011_auto_language
 from . import test_ticket_3011b_hours_zone
 from . import test_ticket_3011b_hours_web
+from . import test_ronda_0112_menu_picker

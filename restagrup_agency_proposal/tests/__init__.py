@@ -43,3 +43,4 @@ from . import test_ticket_3011_mail_header
 from . import test_ticket_3011_sheet_dishes
 from . import test_ticket_3011b_payments_list
 from . import test_transfer_data
+from . import test_ronda_0112

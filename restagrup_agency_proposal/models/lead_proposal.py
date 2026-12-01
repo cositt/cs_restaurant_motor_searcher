@@ -60,7 +60,7 @@ class CrmLeadProposal(models.Model):
                 lead.restagrup_proposal_line_ids = received
                 lead.restagrup_candidate_menu_ids = Menu.search([('partner_id', 'in', candidates.partner_id.ids)]) \
                     if candidates else Menu
-            lead.restagrup_proposal_ready = bool(received)
+            lead.restagrup_proposal_ready = bool(received.filtered(lambda l: not l.proposal_hidden))
             lead.restagrup_quote_ready = any(
                 search.chosen_line_id and not search.sale_order_id for search in lead.restagrup_restaurant_search_ids)
 
@@ -190,7 +190,7 @@ class LeadProposalWizard(models.TransientModel):
         if lead:
             values.setdefault('email_to', lead._restagrup_agency_email())
             values.setdefault('subject', self._default_subject_for(lead))
-        values.setdefault('body', self._default_body_text())
+        values.setdefault('body', self._default_body_text(lead))
         return values
 
     @api.model
@@ -201,9 +201,13 @@ class LeadProposalWizard(models.TransientModel):
         return ' — '.join(part for part in parts if part)
 
     @api.model
-    def _default_body_text(self):
-        return _('Hola,\n\nTe enviamos la propuesta de restaurantes para vuestro grupo, con el menú y el precio por'
-                 ' persona de cada opción, servicio a servicio, para que elijas la que mejor os encaje.\n\nUn saludo,')
+    def _default_body_text(self, lead=None):
+        """«Hola Erika,» con el nombre del contacto de la agencia si lo hay (ronda 01/12, punto 2)."""
+        name = ((lead.contact_name or lead.partner_id.name) if lead else '') or ''
+        greeting = _('Hola %s,') % name.strip() if name.strip() else _('Hola,')
+        return greeting + _('\n\nTe enviamos la propuesta de restaurantes para vuestro grupo, con el menú y el precio por'
+                            ' persona de cada opción, servicio a servicio, para que elijas la que mejor os encaje.'
+                            '\n\nUn saludo,')
 
     def _restagrup_firewall_log_target(self):
         return self.lead_id
