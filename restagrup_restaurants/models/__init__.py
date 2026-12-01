@@ -16,6 +16,7 @@ from . import restaurant_search_bulk_quote
 from . import restaurant_menu_ai
 from . import restaurant_menu_dishes
 from . import search_budget
+from . import search_add_partner_confirm
 from . import search_menu_pick
 from . import partner_address
 from . import catalog_quote

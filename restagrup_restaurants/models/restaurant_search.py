@@ -594,6 +594,9 @@ class RestaurantSearchLine(models.Model):
     rating = fields.Float(string='Rating')
     review_count = fields.Integer(string='Nº reseñas')
     google_place_id = fields.Char(string='Google Place ID')
+    google_website = fields.Char(
+        string='Web (Google)', copy=False,
+        help='La web del restaurante según Google. Se pide junto al teléfono y pasa a la ficha al añadirlo como contacto.')
     partner_id = fields.Many2one('res.partner', string='Contacto')
 
     cuisine_type = fields.Char(string='Tipo de cocina')
@@ -767,14 +770,15 @@ class RestaurantSearchLine(models.Model):
         concreto que el usuario elige o añade como contacto -- nunca para los 20
         resultados de golpe."""
         self.ensure_one()
-        if self.source != 'google' or not self.google_place_id or self.phone:
+        if self.source != 'google' or not self.google_place_id or self.google_website:  # web guardada = ya consultado
             return
         api_key = self.env['ir.config_parameter'].sudo().get_param('restagrup.google_places_api_key')
         if not api_key:
             return
+        # Una sola consulta de datos de contacto: teléfono y web (ronda 01/12: la web se pedía aparte y se perdía).
         params = {
             'place_id': self.google_place_id,
-            'fields': 'formatted_phone_number,international_phone_number',
+            'fields': 'formatted_phone_number,international_phone_number,website',
             'key': api_key,
         }
         try:
@@ -789,8 +793,13 @@ class RestaurantSearchLine(models.Model):
             return
         result = payload.get('result') or {}
         phone = result.get('formatted_phone_number') or result.get('international_phone_number')
-        if phone:
-            self.phone = phone
+        vals = {}
+        if phone and not self.phone:
+            vals['phone'] = phone
+        if result.get('website') and not self.google_website:
+            vals['google_website'] = result['website']
+        if vals:
+            self.write(vals)
 
     def _partner_vals_from_google(self):
         """Datos que trae el resultado (Google Places o lo escrito a mano) para la ficha del contacto."""
@@ -799,6 +808,7 @@ class RestaurantSearchLine(models.Model):
             'street': self.address,
             'phone': self.phone,
             'email': self.email,
+            'website': self.google_website,
             'restaurant_google_place_id': self.google_place_id,
             'restaurant_google_rating': self.rating,
             'restaurant_google_review_count': self.review_count,
@@ -1340,8 +1350,17 @@ class RestaurantSearchLine(models.Model):
         return self.env['res.partner'].new({'phone': self.phone}).action_open_whatsapp()
 
     def action_open_restaurant(self):
-        """Abre la ficha del restaurante desde su fila (propuesta, resultados)."""
+        """Abre la ficha del restaurante desde su fila (propuesta, resultados). Un resultado de Google sin ficha
+        pide confirmación antes de crearla (ronda 01/12)."""
         self.ensure_one()
+        if not self.partner_id:
+            wizard = self.env['restagrup.add.partner.confirm'].create({
+                'line_id': self.id,
+                'message': _('«%s» todavía no está en Odoo. ¿Añadirlo como contacto y abrir su ficha?') % self.name})
+            return {
+                'type': 'ir.actions.act_window', 'name': _('Añadir y abrir la ficha'),
+                'res_model': wizard._name, 'res_id': wizard.id, 'view_mode': 'form', 'target': 'new',
+            }
         return {
             'type': 'ir.actions.act_window', 'res_model': 'res.partner', 'res_id': self.partner_id.id,
             'view_mode': 'form', 'views': [(False, 'form')], 'target': 'current',
