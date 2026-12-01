@@ -605,12 +605,16 @@ class RestaurantSearchLine(models.Model):
         string='Restaurante (su moneda)', compute='_compute_quote_price_local',
         help='El precio por persona del restaurante en su moneda, con el cambio guardado. Vacío si cobra en euros.')
 
-    @api.depends('quote_price_pp', 'partner_id.restaurant_currency_code')
+    @api.depends('quote_price_pp', 'partner_id.restaurant_currency_code', 'menu_id.cost_price', 'menu_id.currency_id')
     def _compute_quote_price_local(self):
         exchange = self.env['restagrup.exchange']
         company_currency = self.env.company.currency_id
         for line in self:
             line.quote_price_local = ''
+            if line.menu_id.is_foreign_currency and line.menu_id.cost_price:
+                # Con menú, el precio exacto que apuntó el restaurante (sin pasar por los euros redondeados).
+                line.quote_price_local = line.menu_id.cost_price_label
+                continue
             currency = exchange.currency_by_code(line.partner_id.restaurant_currency_code or 'EUR')
             rate = exchange.eur_per_unit(currency) if currency and currency != company_currency else 0
             if line.quote_price_pp and rate:
