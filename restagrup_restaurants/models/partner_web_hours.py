@@ -27,6 +27,7 @@ MAX_TEXT_CHARS = 8000
 MAX_HOURS_CHARS = 200
 MANUAL_BATCH_LIMIT = 50
 CRON_BATCH_LIMIT = 20
+MAX_FAILED_ATTEMPTS = 2
 
 HOURS_SYSTEM_PROMPT = """\
 Eres un asistente que lee el texto de la web de un restaurante. Devuelve SOLO un objeto JSON con la clave "horario":
@@ -49,6 +50,15 @@ class ResPartnerWebHours(models.Model):
         html = (response.text or '')[:MAX_HTML_CHARS]
         return html, html2plaintext(SCRIPT_STYLE_RE.sub(' ', html)).strip()
 
+    def _restagrup_hours_web_failed(self):
+        """Cuenta un fallo transitorio; al llegar al máximo se marca como mirado y se descarta."""
+        self.ensure_one()
+        attempts = self.restaurant_hours_web_attempts + 1
+        vals = {'restaurant_hours_web_attempts': attempts}
+        if attempts >= MAX_FAILED_ATTEMPTS:
+            vals['restaurant_hours_web_date'] = fields.Datetime.now()
+        self.write(vals)
+
     def _restagrup_complete_hours_from_web(self):
         """Rellena el horario vacío desde la web del restaurante. Devuelve True si se rellenó."""
         self.ensure_one()
@@ -58,7 +68,7 @@ class ResPartnerWebHours(models.Model):
         mark = {'restaurant_hours_web_date': fields.Datetime.now()}
         html, text = self._restagrup_page_text(website)
         if html is None:
-            self.write(mark)  # web caída o inexistente: no se insiste cada día
+            self._restagrup_hours_web_failed()  # web caída: un reintento al final de la ronda y se descarta
             return False
         host = _host(website)
         extra = []
@@ -73,7 +83,8 @@ class ResPartnerWebHours(models.Model):
             return False
         data, _provider = self.env['restagrup.llm.connector'].extract_json(HOURS_SYSTEM_PROMPT, content)
         if data is None:
-            return False  # la IA no respondió: se reintenta otro día
+            self._restagrup_hours_web_failed()  # la IA no respondió: un reintento al final de la ronda
+            return False
         hours = str((data or {}).get('horario') or '').strip()[:MAX_HOURS_CHARS]
         if hours:
             mark['restaurant_opening_hours'] = hours
@@ -86,11 +97,12 @@ class ResPartnerWebHours(models.Model):
 
     @api.model
     def _restagrup_hours_web_batch(self, limit=CRON_BATCH_LIMIT):
-        """Lee el horario de la web de los restaurantes que la tienen, sin horario y aún no mirados."""
+        """Lee el horario de la web de los restaurantes que la tienen, sin horario y aún no mirados (primero los nuevos,
+        luego los que fallaron una vez)."""
         pending = self.search([
             ('is_restaurant', '=', True), ('restaurant_opening_hours', 'in', (False, '')),
             ('restaurant_hours_web_date', '=', False), ('website', '!=', False),
-        ], limit=limit, order='id')
+        ], limit=limit, order='restaurant_hours_web_attempts, id')  # los reintentos, al final de la ronda
         for partner in pending:
             partner._restagrup_complete_hours_from_web()
         return len(pending)

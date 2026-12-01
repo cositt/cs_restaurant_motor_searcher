@@ -64,18 +64,54 @@ class TestHoursFromWeb(TransactionCase):
         self.assertFalse(partner.restaurant_opening_hours)
         self.assertTrue(partner.restaurant_hours_web_date)
 
-    def test_ai_down_is_retried_another_day(self):
+    def test_ai_down_is_retried_later_and_counted(self):
         partner = self._restaurant()
         with patch(REQUESTS_GET, return_value=_page(HOME)), patch(EXTRACT, return_value=(None, None)):
             self.assertFalse(partner._restagrup_complete_hours_from_web())
         self.assertFalse(partner.restaurant_hours_web_date)
+        self.assertEqual(partner.restaurant_hours_web_attempts, 1)
 
-    def test_unreachable_web_is_not_retried_forever(self):
+    def test_ai_down_twice_is_discarded_not_retried_forever(self):
+        partner = self._restaurant()
+        with patch(REQUESTS_GET, return_value=_page(HOME)), patch(EXTRACT, return_value=(None, None)):
+            partner._restagrup_complete_hours_from_web()
+            partner._restagrup_complete_hours_from_web()
+        self.assertTrue(partner.restaurant_hours_web_date)
+        self.assertEqual(partner.restaurant_hours_web_attempts, 2)
+
+    def test_retry_that_works_fills_the_hours(self):
+        partner = self._restaurant()
+        with patch(REQUESTS_GET, return_value=_page(HOME)):
+            with patch(EXTRACT, return_value=(None, None)):
+                partner._restagrup_complete_hours_from_web()
+            with patch(EXTRACT, return_value=({'horario': 'L-D 13-16'}, 'g')):
+                self.assertTrue(partner._restagrup_complete_hours_from_web())
+        self.assertEqual(partner.restaurant_opening_hours, 'L-D 13-16')
+        self.assertTrue(partner.restaurant_hours_web_date)
+
+    def test_unreachable_web_is_retried_once_then_discarded(self):
         import requests
         partner = self._restaurant()
         with patch(REQUESTS_GET, side_effect=requests.ConnectionError('boom')):
             self.assertFalse(partner._restagrup_complete_hours_from_web())
+            self.assertFalse(partner.restaurant_hours_web_date)
+            self.assertEqual(partner.restaurant_hours_web_attempts, 1)
+            self.assertFalse(partner._restagrup_complete_hours_from_web())
         self.assertTrue(partner.restaurant_hours_web_date)
+
+    def test_batch_puts_failed_ones_after_the_new_ones(self):
+        self.Partner.search([('is_restaurant', '=', True)]).write({'restaurant_hours_web_date': '2026-01-01 00:00:00'})
+        self._restaurant('Fallido', website='https://fallido.example', restaurant_hours_web_attempts=1)
+        self._restaurant('Nuevo', website='https://nuevo.example')
+        seen = []
+
+        def fake_get(url, **kwargs):
+            seen.append(url)
+            return _page(HOME)
+
+        with patch(REQUESTS_GET, side_effect=fake_get), patch(EXTRACT, return_value=({'horario': None}, 'g')):
+            self.Partner._restagrup_hours_web_batch(limit=2)
+        self.assertEqual(seen[0], 'https://nuevo.example')
 
     def test_page_text_reaches_the_ai_without_scripts_or_styles(self):
         partner = self._restaurant()
