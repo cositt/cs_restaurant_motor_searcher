@@ -76,8 +76,9 @@
                             <field name="restagrup_search_order_id" column_invisible="1"/>
                             <field name="partner_id" column_invisible="1"/>
                             <field name="price_level_status" column_invisible="1"/>
+                            <field name="proposal_hidden" column_invisible="1"/>
                             <field name="name" string="Restaurante" decoration-bf="is_chosen"
-                                   decoration-success="is_chosen"/>
+                                   decoration-success="is_chosen" decoration-muted="proposal_hidden"/>
                             <button name="action_open_restaurant" type="object" icon="fa-external-link"
                                     title="Abrir la ficha del restaurante" class="btn-link" invisible="not partner_id"/>
                             <field name="menu_id"/>
@@ -96,9 +97,15 @@
                             <button name="action_offer_other_menu" type="object" string="Otro menú" icon="fa-plus"
                                     class="btn-link" title="Ofrecer otro menú de este restaurante (de los guardados en su ficha)"
                                     invisible="not partner_id or restagrup_search_order_id or parent.restagrup_stage_key == 'cerrado'"/>
+                            <button name="action_hide_from_proposal" type="object" string="Ocultar" icon="fa-eye-slash"
+                                    class="btn-link" title="La agencia la descarta: sale de la propuesta (PDF, correo y enlace) pero queda en el histórico"
+                                    invisible="proposal_hidden or is_chosen or restagrup_search_order_id or parent.restagrup_stage_key == 'cerrado'"/>
+                            <button name="action_show_in_proposal" type="object" string="Mostrar" icon="fa-eye"
+                                    class="btn-link" title="Vuelve a salir en la propuesta"
+                                    invisible="not proposal_hidden or restagrup_search_order_id or parent.restagrup_stage_key == 'cerrado'"/>
                             <button name="action_toggle_chosen" type="object" context="{'restagrup_price_check': True}" string="Elegir" icon="fa-check"
                                     class="btn-link"
-                                    invisible="is_chosen or restagrup_search_order_id or parent.restagrup_stage_key == 'cerrado'"/>
+                                    invisible="proposal_hidden or is_chosen or restagrup_search_order_id or parent.restagrup_stage_key == 'cerrado'"/>
                             <button name="action_toggle_chosen" type="object" context="{'restagrup_price_check': True}" string="Quitar elegido" icon="fa-star"
                                     class="btn-link text-success"
                                     invisible="not is_chosen or restagrup_search_order_id or parent.restagrup_stage_key == 'cerrado'"/>

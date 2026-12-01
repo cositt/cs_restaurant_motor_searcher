@@ -209,6 +209,26 @@ class RestaurantMenu(models.Model):
             symbol = currency.symbol or currency.name or '€'
             menu.cost_price_label = '%s %s' % (_format_amount(menu.cost_price), symbol)
 
+    @api.depends('name', 'menu_type', 'cost_price', 'currency_id', 'exchange_rate', 'cost_price_eur', 'sale_price',
+                 'line_ids')
+    @api.depends_context('restagrup_menu_detail')
+    def _compute_display_name(self):
+        """Con `restagrup_menu_detail` (el desplegable de «Registrar menú») el nombre lleva tipo, precio y nº de
+        platos: varios menús del mismo restaurante se llaman casi igual y no se distinguían (ronda 01/12, punto 1)."""
+        super()._compute_display_name()
+        if not self.env.context.get('restagrup_menu_detail'):
+            return
+        for menu in self:
+            parts = [menu.name or '']
+            if menu.menu_type and menu.menu_type != 'sin_definir':
+                parts.append(dict(MENU_TYPES)[menu.menu_type])
+            parts.append(menu._build_price_summary())
+            if menu.sale_price:
+                parts.append(_('Venta %s €', _format_amount(menu.sale_price)))
+            if menu.line_ids:
+                parts.append(_('%s platos', len(menu.line_ids)))
+            menu.display_name = ' · '.join(parts)
+
     def _build_price_summary(self):
         """«Coste 20,00 GBP (= 25,00 €)»: la moneda local con su nombre y los euros al lado. La venta ya sale en su campo."""
         self.ensure_one()

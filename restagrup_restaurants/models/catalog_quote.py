@@ -15,6 +15,9 @@ class RestaurantSearchLineCatalogQuote(models.Model):
         string='Disponibilidad sin confirmar', copy=False,
         help='Cotización con el precio del menú de su ficha: el restaurante aún no ha confirmado que'
              ' tenga sitio para el grupo ese día.')
+    menu_dishes_preview = fields.Text(
+        related='menu_id.display_text', string='Platos del menú',
+        help='Los platos del menú elegido, para ver de qué menú se trata antes de registrarlo.')
     partner_menu_count = fields.Integer(related='partner_id.restaurant_menu_count', string='Menús en su ficha')
 
     def _catalog_menus(self):

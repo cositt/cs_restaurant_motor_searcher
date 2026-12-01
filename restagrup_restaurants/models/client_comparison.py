@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 
 class RestaurantSearchLineComparison(models.Model):
@@ -11,6 +11,10 @@ class RestaurantSearchLineComparison(models.Model):
         domain="[('partner_id', '=', partner_id)]",
         help='Menú del restaurante que acompaña a este presupuesto en la comparativa para el cliente.',
     )
+    proposal_hidden = fields.Boolean(
+        string='Oculta en la propuesta', copy=False,
+        help='La agencia descartó esta opción: no sale en el PDF, el correo ni el enlace de la propuesta, pero se '
+             'conserva en el histórico y se puede volver a mostrar.')
     quote_client_price_per_person = fields.Float(
         string='Precio al cliente por persona (€)', compute='_compute_quote_client_price_per_person',
         digits=(16, 2),
@@ -35,6 +39,24 @@ class RestaurantSearchLineComparison(models.Model):
                                         menu=line.menu_id.name, restaurant=line.name))
 
 
+    def action_hide_from_proposal(self):
+        """Quita la opción de la propuesta (PDF, correo y enlace) sin borrarla: sigue en el histórico."""
+        for line in self:
+            if line.search_id.chosen_line_id == line:
+                raise UserError(_(
+                    '%s es el restaurante elegido. Quita antes la elección («Quitar elegido») para ocultarlo.')
+                    % line.name)
+            line.proposal_hidden = True
+            line.search_id.message_post_if_exists(_('Opción ocultada en la propuesta: %s.') % line.name)
+        return True
+
+    def action_show_in_proposal(self):
+        for line in self:
+            line.proposal_hidden = False
+            line.search_id.message_post_if_exists(_('Opción vuelta a mostrar en la propuesta: %s.') % line.name)
+        return True
+
+
 class RestaurantSearchComparison(models.Model):
     _inherit = 'restagrup.restaurant.search'
 
@@ -52,7 +74,7 @@ class RestaurantSearchComparison(models.Model):
         con la confirmación de reserva). Con «Restaurante visible» desmarcado el restaurante se oculta."""
         self.ensure_one()
         lines = self.line_ids.filtered(
-            lambda line: line.quote_amount and line.etiqueta == 'presupuesto_recibido'
+            lambda line: line.quote_amount and line.etiqueta == 'presupuesto_recibido' and not line.proposal_hidden
         ).sorted(lambda line: (line.quote_amount, line.id))
         visible = self.restaurant_visible
         return [{

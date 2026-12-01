@@ -362,7 +362,9 @@
                     <field name="quote_client_price_per_person" string="Precio a la agencia por persona (€)"/>
                     <field name="quote_amount" string="Total del grupo (€)" readonly="1"/>
                     <field name="partner_id" invisible="1"/>
-                    <field name="menu_id" invisible="not partner_id" options="{'no_create': True}"/>
+                    <field name="menu_id" invisible="not partner_id" options="{'no_create': True}"
+                           context="{'restagrup_menu_detail': True}"/>
+                    <field name="menu_dishes_preview" invisible="not menu_id" readonly="1"/>
                     <field name="menu_name" invisible="not menu_id"/>
                     <field name="menu_name_is_default" invisible="1"/>
                     <div class="alert alert-warning" role="status" colspan="2" invisible="not menu_name_is_default">
