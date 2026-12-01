@@ -2,6 +2,7 @@
 from odoo import api, fields, models
 
 from .exchange import CURRENCY_CODES, CURRENCY_SELECTION
+from .restaurant_menu import _format_amount
 
 LOCATION_TYPE_SELECTION = [
     ('centro', 'Centro'),
@@ -176,6 +177,19 @@ class ResPartner(models.Model):
                 partner.restaurant_currency_code = partner._restagrup_currency_code_for_country(partner.country_id)
             else:
                 partner.restaurant_currency_code = partner.restaurant_currency_code or 'EUR'
+
+    def restagrup_local_price_text(self, eur_amount):
+        """El importe en euros en la moneda del restaurante, con su símbolo («≈ 150,05 zł»), para las plantillas que
+        enseñan precios a la agencia. Vacío si cobra en euros o no hay cambio guardado."""
+        self.ensure_one()
+        exchange = self.env['restagrup.exchange']
+        currency = exchange.currency_by_code(self.restaurant_currency_code or 'EUR')
+        if not eur_amount or not currency or currency == self.env.company.currency_id:
+            return ''
+        rate = exchange.eur_per_unit(currency)
+        if not rate:
+            return ''
+        return '≈ %s %s' % (_format_amount(round(eur_amount / rate, 2)), currency.symbol or currency.name)
 
     @api.model
     def _restagrup_currency_code_for_country(self, country):

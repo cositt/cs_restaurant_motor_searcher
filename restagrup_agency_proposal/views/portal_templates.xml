@@ -54,6 +54,7 @@
                                 <div class="price">
                                     <strong t-out="row['price_per_person']"
                                             t-options='{"widget": "monetary", "display_currency": currency}'/>
+                                    <span t-if="row.get('price_local')" class="muted" t-out="row['price_local']"/>
                                     <span class="muted">por persona</span>
                                 </div>
                             </div>
@@ -125,6 +126,7 @@
                                     <div class="price">
                                         <strong t-out="row['price_per_person']"
                                                 t-options='{"widget": "monetary", "display_currency": currency}'/>
+                                        <span t-if="row.get('price_local')" class="muted" t-out="row['price_local']"/>
                                         <span class="muted">por persona</span>
                                     </div>
                                 </div>

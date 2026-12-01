@@ -102,3 +102,14 @@ class TestAutoFx(TransactionCase):
         self.assertTrue(line.menu_is_foreign)
         self.assertIn('TRY', line.menu_price_local)
         self.assertIn('10,00 €', line.menu_price_local)
+
+    def test_local_price_text_for_the_templates_uses_the_local_symbol(self):
+        self._rate(50.0)
+        partner = self._restaurant()
+        text = partner.restagrup_local_price_text(10.0)
+        self.assertEqual(text, '≈ 500,00 %s' % (self.try_currency.symbol or 'TRY'))
+        self.assertNotIn('€', text)
+
+    def test_local_price_text_is_empty_for_euro_restaurants_or_without_rate(self):
+        self.assertEqual(self._restaurant('EUR').restagrup_local_price_text(10.0), '')
+        self.assertEqual(self._restaurant().restagrup_local_price_text(10.0), '')  # sin cambio guardado
