@@ -22,6 +22,7 @@ from . import partner_address
 from . import catalog_quote
 from . import partner_google_fill
 from . import partner_zone_osm
+from . import partner_nearby_osm
 from . import partner_web_hours
 from . import web_email
 from . import mail_language
