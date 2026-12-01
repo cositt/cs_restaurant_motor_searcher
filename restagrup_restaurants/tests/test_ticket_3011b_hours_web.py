@@ -163,3 +163,37 @@ class TestHoursFromWeb(TransactionCase):
             self.Partner._restagrup_hours_web_batch(limit=500)
         self.assertEqual(good.restaurant_opening_hours, 'L-D 12:00-23:00')
         self.assertTrue(broken.restaurant_hours_web_attempts >= 1)
+
+
+    def _isolate(self, partners):
+        """Solo estas fichas están pendientes: las demás de la base de pruebas se dan por miradas."""
+        self.env.cr.execute(
+            "UPDATE res_partner SET restaurant_hours_web_date = now() WHERE is_restaurant AND NOT (id = ANY(%s))",
+            [partners.ids])
+        self.env.invalidate_all()
+
+    def test_round_stops_after_three_consecutive_failures(self):
+        """Si la IA o las webs fallan 3 veces seguidas la ronda para (no se sigue golpeando ni se gastan intentos)."""
+        partners = self.Partner.browse([self._restaurant('R%d' % i, website='https://r%d.example' % i).id for i in range(6)])
+        self._isolate(partners)
+        with patch(REQUESTS_GET, return_value=_page(HOME)), patch(EXTRACT, return_value=(None, None)):
+            self.Partner._restagrup_hours_web_batch(limit=500)
+        tried = [p for p in partners if p.restaurant_hours_web_attempts > 0]
+        self.assertEqual(len(tried), 3)
+
+    def test_a_success_resets_the_failure_streak(self):
+        partners = self.Partner.browse([self._restaurant('S%d' % i, website='https://s%d.example' % i).id for i in range(5)])
+        self._isolate(partners)
+        answers = [(None, None), (None, None), ({'horario': 'L-D 12:00-23:00'}, 'groq'),
+                   (None, None), (None, None)]
+        with patch(REQUESTS_GET, return_value=_page(HOME)), patch(EXTRACT, side_effect=answers):
+            self.Partner._restagrup_hours_web_batch(limit=500)
+        self.assertEqual(len([p for p in partners if p.restaurant_hours_web_attempts > 0 or p.restaurant_opening_hours]), 5)
+
+    def test_pause_between_restaurants(self):
+        partners = self.Partner.browse([self._restaurant('P%d' % i, website='https://p%d.example' % i).id for i in range(3)])
+        self._isolate(partners)
+        with patch(REQUESTS_GET, return_value=_page(HOME)), patch(EXTRACT, return_value=({'horario': None}, 'groq')), \
+                patch('odoo.addons.restagrup_restaurants.models.partner_web_hours.time.sleep') as sleep:
+            self.Partner._restagrup_hours_web_batch(limit=500, pause=2)
+        self.assertEqual(sleep.call_count, 2)

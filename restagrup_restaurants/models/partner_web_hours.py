@@ -7,6 +7,7 @@ web y no está confirmado: la campaña de datos o una persona lo corrigen.
 """
 import logging
 import re
+import time
 from urllib.parse import urljoin, urlparse
 
 import requests
@@ -29,6 +30,8 @@ MAX_HOURS_CHARS = 200
 MANUAL_BATCH_LIMIT = 50
 CRON_BATCH_LIMIT = 20
 MAX_FAILED_ATTEMPTS = 2
+PAUSE_SECONDS = 2  # entre fichas: la IA gratuita limita las peticiones (429)
+MAX_FAILURE_STREAK = 3  # tres fallos seguidos: algo va mal, se para la ronda
 
 HOURS_SYSTEM_PROMPT = """\
 Eres un asistente que lee el texto de la web de un restaurante. Devuelve SOLO un objeto JSON con la clave "horario":
@@ -97,25 +100,34 @@ class ResPartnerWebHours(models.Model):
         return bool(hours)
 
     @api.model
-    def _restagrup_hours_web_batch(self, limit=CRON_BATCH_LIMIT):
+    def _restagrup_hours_web_batch(self, limit=CRON_BATCH_LIMIT, pause=0):
         """Lee el horario de la web de los restaurantes que la tienen, sin horario y aún no mirados (primero los nuevos,
-        luego los que fallaron una vez)."""
+        luego los que fallaron una vez). Hace una pausa entre fichas y para la ronda tras varios fallos seguidos."""
         pending = self.search([
             ('is_restaurant', '=', True), ('restaurant_opening_hours', 'in', (False, '')),
             ('restaurant_hours_web_date', '=', False), ('website', '!=', False),
         ], limit=limit, order='restaurant_hours_web_attempts, id')  # los reintentos, al final de la ronda
-        for partner in pending:
+        streak = 0
+        for index, partner in enumerate(pending):
+            if index and pause:
+                time.sleep(pause)
+            attempts_before = partner.restaurant_hours_web_attempts
             try:
                 with self.env.cr.savepoint():
                     partner._restagrup_complete_hours_from_web()
             except Exception:  # una web rara no debe tumbar la ronda entera
                 _logger.exception('Horario desde la web: fallo inesperado en la ficha %s', partner.id)
                 partner._restagrup_hours_web_failed()
+            failed = partner.restaurant_hours_web_attempts > attempts_before
+            streak = streak + 1 if failed else 0
+            if streak >= MAX_FAILURE_STREAK:
+                _logger.warning('Horario desde la web: %s fallos seguidos, se para la ronda', streak)
+                break
         return len(pending)
 
     @api.model
     def _cron_complete_hours_web(self):
-        self._restagrup_hours_web_batch(CRON_BATCH_LIMIT)
+        self._restagrup_hours_web_batch(CRON_BATCH_LIMIT, pause=PAUSE_SECONDS)
 
     def action_complete_hours_web(self):
         """Acción de la lista de contactos: lee el horario de la web de los restaurantes marcados (hasta 50)."""
