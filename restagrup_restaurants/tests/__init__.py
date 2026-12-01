@@ -50,6 +50,7 @@ from . import test_ronda_0112_menu_picker
 from . import test_ronda_0112_card_name
 from . import test_ronda_0112_google_website
 from . import test_ronda_0112_country_currency
+from . import test_ronda_0112_nearby_zones
 from . import test_ronda_0112_register_menu
 from . import test_ronda_0112_google_data
 from . import test_ronda_0112_auto_fx

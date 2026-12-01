@@ -17,6 +17,7 @@
                             <field name="restaurant_iban"/>
                             <field name="restaurant_maps_url" widget="url"/>
                             <field name="restaurant_zone"/>
+                            <field name="restaurant_nearby_zones"/>
                             <field name="restaurant_location_type"/>
                             <field name="restaurant_has_contract"/>
                         </group>
@@ -121,6 +122,15 @@
         <field name="binding_view_types">list</field>
         <field name="state">code</field>
         <field name="code">action = records.action_complete_zone_osm()</field>
+    </record>
+
+    <record id="action_server_complete_nearby_osm" model="ir.actions.server">
+        <field name="name">Completar zonas cercanas (gratis, OpenStreetMap)</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_complete_nearby_osm()</field>
     </record>
 
     <record id="action_server_complete_hours_web" model="ir.actions.server">

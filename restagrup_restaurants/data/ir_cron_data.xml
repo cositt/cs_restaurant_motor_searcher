@@ -32,6 +32,18 @@
             <field name="active" eval="False"/>
         </record>
 
+        <!-- Zonas cercanas gratis desde OpenStreetMap (barrio y sitios turísticos), 15 por pasada. Desactivado: se
+             activa a mano cuando se decida lanzarlo en producción. -->
+        <record id="ir_cron_complete_nearby_osm" model="ir.cron">
+            <field name="name">Restagrup: completar zonas cercanas desde OpenStreetMap</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_complete_nearby_osm()</field>
+            <field name="interval_number">10</field>
+            <field name="interval_type">minutes</field>
+            <field name="active" eval="False"/>
+        </record>
+
         <!-- Horario desde la web del restaurante con IA, 20 por pasada. Desactivado: se activa a mano. -->
         <record id="ir_cron_complete_hours_web" model="ir.cron">
             <field name="name">Restagrup: completar horario desde la web del restaurante</field>
