@@ -137,3 +137,29 @@ class TestHoursFromWeb(TransactionCase):
             action = partners.action_complete_hours_web()
         self.assertEqual(action['tag'], 'display_notification')
         self.assertTrue(all(p.restaurant_opening_hours == 'L-D 13-16' for p in partners))
+
+    def test_page_with_xml_declaration_is_readable(self):
+        """Prod 01/12: páginas XHTML con <?xml ... encoding?> hacían fallar al cron entero."""
+        xhtml = '<?xml version="1.0" encoding="UTF-8"?>' + HOME
+        partner = self._restaurant()
+        with patch(REQUESTS_GET, return_value=_page(xhtml)), \
+                patch(EXTRACT, return_value=({'horario': 'L-S 13:00-16:00'}, 'groq')):
+            self.assertTrue(partner._restagrup_complete_hours_from_web())
+        self.assertEqual(partner.restaurant_opening_hours, 'L-S 13:00-16:00')
+
+    def test_one_unexpected_failure_does_not_stop_the_batch(self):
+        broken = self._restaurant('Rota', website='https://rota.example')
+        good = self._restaurant('Buena', website='https://buena.example')
+        original = type(broken)._restagrup_complete_hours_from_web
+
+        def flaky(record):
+            if record.id == broken.id:
+                raise ValueError('boom')
+            return original(record)
+
+        with patch.object(type(broken), '_restagrup_complete_hours_from_web', flaky), \
+                patch(REQUESTS_GET, return_value=_page(HOME)), \
+                patch(EXTRACT, return_value=({'horario': 'L-D 12:00-23:00'}, 'groq')):
+            self.Partner._restagrup_hours_web_batch(limit=500)
+        self.assertEqual(good.restaurant_opening_hours, 'L-D 12:00-23:00')
+        self.assertTrue(broken.restaurant_hours_web_attempts >= 1)

@@ -20,6 +20,7 @@ _logger = logging.getLogger(__name__)
 
 HOURS_HREF_RE = re.compile(r'href=["\']([^"\'#]*(?:horari|hours|contact|ubica|donde|llegar|reserva)[^"\'#]*)["\']',
                            re.IGNORECASE)
+XML_DECLARATION_RE = re.compile(r'^\s*<\?xml[^>]*\?>', re.IGNORECASE)
 SCRIPT_STYLE_RE = re.compile(r'<(script|style|noscript)\b.*?</\1>', re.IGNORECASE | re.DOTALL)
 MAX_HTML_CHARS = 1_000_000
 MAX_EXTRA_PAGES = 2
@@ -47,7 +48,7 @@ class ResPartnerWebHours(models.Model):
         except requests.RequestException:
             _logger.info('No se pudo leer %s buscando el horario', url)
             return None, ''
-        html = (response.text or '')[:MAX_HTML_CHARS]
+        html = XML_DECLARATION_RE.sub('', (response.text or '')[:MAX_HTML_CHARS])  # lxml rechaza el <?xml encoding?>
         return html, html2plaintext(SCRIPT_STYLE_RE.sub(' ', html)).strip()
 
     def _restagrup_hours_web_failed(self):
@@ -104,7 +105,12 @@ class ResPartnerWebHours(models.Model):
             ('restaurant_hours_web_date', '=', False), ('website', '!=', False),
         ], limit=limit, order='restaurant_hours_web_attempts, id')  # los reintentos, al final de la ronda
         for partner in pending:
-            partner._restagrup_complete_hours_from_web()
+            try:
+                with self.env.cr.savepoint():
+                    partner._restagrup_complete_hours_from_web()
+            except Exception:  # una web rara no debe tumbar la ronda entera
+                _logger.exception('Horario desde la web: fallo inesperado en la ficha %s', partner.id)
+                partner._restagrup_hours_web_failed()
         return len(pending)
 
     @api.model
