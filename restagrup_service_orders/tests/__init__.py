@@ -33,3 +33,4 @@ from . import test_ronda_2011_notes
 from . import test_reunion_2311_sdp
 from . import test_file_profit_stored
 from . import test_ticket_3011b_contact
+from . import test_es_agencia

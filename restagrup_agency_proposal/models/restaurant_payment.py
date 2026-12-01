@@ -11,7 +11,7 @@ from datetime import timedelta
 from markupsafe import Markup
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools import html2plaintext
 from odoo.tools.misc import format_amount
 
@@ -61,6 +61,21 @@ class ResPartner(models.Model):
         help='Cuándo se le paga a este restaurante. Algunos piden pago inmediato o una señal para guardar la reserva.')
     restagrup_deposit_percent = fields.Float(
         string='Señal (%)', default=DEFAULT_DEPOSIT_PERCENT, help='Parte que se paga al confirmar; el resto, 48 h antes.')
+    restagrup_payment_hours = fields.Integer(
+        string='Pagar con antelación (horas)',
+        help='Horas antes del servicio en que se le paga a este restaurante (72, 168 = una semana…). 0 = la general '
+             'de Ajustes (48 h).')
+
+    @api.constrains('restagrup_payment_hours')
+    def _check_restagrup_payment_hours(self):
+        if any(partner.restagrup_payment_hours < 0 for partner in self):
+            raise ValidationError(_('Las horas de antelación del pago no pueden ser negativas.'))
+
+    def restagrup_effective_payment_hours(self):
+        """Horas de antelación con que se le paga: las suyas o, sin dato, las generales."""
+        self.ensure_one()
+        return self.restagrup_payment_hours or int(
+            self.env['restagrup.payment.settings'].value('restaurant_payment_hours') or 48)
 
 
 class PurchaseOrder(models.Model):
@@ -108,10 +123,10 @@ class PurchaseOrder(models.Model):
                 0.0 if sheet.restagrup_restaurant_paid else sheet.amount_total - sheet.restagrup_deposit_paid_amount)
 
     @api.depends('restagrup_service_date', 'partner_id.commercial_partner_id.restagrup_payment_terms',
-                 'restagrup_deposit_paid', 'create_date')
+                 'partner_id.commercial_partner_id.restagrup_payment_hours', 'restagrup_deposit_paid', 'create_date')
     def _compute_restagrup_payment_due_date(self):
-        hours = self.env['restagrup.payment.settings'].value('restaurant_payment_hours')
         for sheet in self:
+            hours = sheet.partner_id.commercial_partner_id.restagrup_effective_payment_hours()
             pay_now = (sheet.restagrup_payment_terms == 'immediate'
                        or (sheet.restagrup_payment_terms == 'deposit' and not sheet.restagrup_deposit_paid))
             if pay_now:
@@ -168,7 +183,7 @@ class PurchaseOrder(models.Model):
     def restagrup_restaurant_bank_text(self):
         """Con su cuenta: a qué cuenta se le paga y que avise si ha cambiado. Sin ella: que nos la mande."""
         self.ensure_one()
-        hours = int(self.env['restagrup.payment.settings'].value('restaurant_payment_hours') or 48)
+        hours = self.partner_id.commercial_partner_id.restagrup_effective_payment_hours()
         when = self._restagrup_when_we_pay_text(hours)
         iban = self._restagrup_restaurant_iban()
         if not iban:

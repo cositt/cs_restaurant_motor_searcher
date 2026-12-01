@@ -38,7 +38,7 @@ class TestReunion0511(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, restagrup_skip_firewall=True))
-        cls.agency = cls.env['res.partner'].create({'name': 'Viajes Monfragüe', 'is_company': True})
+        cls.agency = cls.env['res.partner'].create({'name': 'Viajes Monfragüe', 'is_company': True, 'is_agency': True})
         cls.contact = cls.env['res.partner'].create({'name': 'Pilar Jaén', 'parent_id': cls.agency.id})
         cls.restaurant = cls.env['res.partner'].create({
             'name': 'Tasquinha do Conselheiro', 'is_restaurant': True, 'is_company': True,

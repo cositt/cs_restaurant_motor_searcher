@@ -155,10 +155,9 @@
                                             <span t-if="record.is_chosen.raw_value" class="o_restagrup_chosen_marker d-none"/>
                                             <div class="o_restagrup_rest_card_header">
                                                 <h4>
-                                                    <!-- Reunión 23/11: el nombre abre la ficha del restaurante (si está en Odoo) -->
-                                                    <a t-if="record.partner_id.raw_value" name="action_open_restaurant" type="object"
+                                                    <!-- El nombre abre la ficha del restaurante; si aún no está en Odoo (resultado de Google), pide confirmación para crearla -->
+                                                    <a name="action_open_restaurant" type="object"
                                                        class="text-reset" title="Abrir la ficha del restaurante"><t t-esc="record.name.value"/></a>
-                                                    <t t-else="" t-esc="record.name.value"/>
                                                     <span t-if="record.is_chosen.raw_value" class="o_restagrup_chosen_star" title="Elegido"> ★</span>
                                                 </h4>
                                                 <span t-attf-class="o_restagrup_rest_source_badge source_{{record.source.raw_value}}">
@@ -355,7 +354,7 @@
                     <field name="quote_raw_text" nolabel="1" colspan="2"
                            placeholder="Pega aquí el correo o el menú tal cual lo manda el restaurante (con el precio por persona)..."/>
                     <button name="action_extract_quote_from_text" type="object" icon="fa-magic"
-                            string="Leer con IA: precio y menú" class="btn-primary"/>
+                            string="Leer y guardar el menú" class="btn-primary"/>
                 </group>
                 <group string="2. Revisa y registra (lo rellena la IA; puedes corregirlo)">
                     <field name="quote_price_pp" string="Precio por persona del restaurante (€)"/>
@@ -374,7 +373,8 @@
                     <field name="quote_notes"/>
                 </group>
                 <footer>
-                    <button name="action_register_quote" type="object" string="Registrar" class="btn-primary"/>
+                    <button name="action_register_quote" type="object" string="Registrar" class="btn-primary"
+                            context="{'restagrup_ask_contact': True}"/>
                     <button string="Cancelar" special="cancel" class="btn-secondary"/>
                 </footer>
                 <chatter/>
@@ -429,6 +429,24 @@
                 <p>Puedes elegirlo igualmente: quedará anotado en el historial del grupo.</p>
                 <footer>
                     <button name="action_confirm" type="object" string="Elegir igualmente" class="btn-danger"/>
+                    <button string="Cancelar" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="view_add_partner_confirm_form" model="ir.ui.view">
+        <field name="name">restagrup.add.partner.confirm.form</field>
+        <field name="model">restagrup.add.partner.confirm</field>
+        <field name="arch" type="xml">
+            <form string="Añadir y abrir la ficha">
+                <div class="alert alert-info" role="status">
+                    <field name="message" readonly="1"/>
+                    <field name="then_register" invisible="1"/>
+                </div>
+                <p>Al añadirlo se piden a Google su teléfono y su web (consulta de pago). Si ya existe una ficha con ese
+                    lugar de Google, se usa esa y no se duplica.</p>
+                <footer>
+                    <button name="action_confirm" type="object" string="Añadir y abrir ficha" class="btn-primary"/>
                     <button string="Cancelar" special="cancel" class="btn-secondary"/>
                 </footer>
             </form>

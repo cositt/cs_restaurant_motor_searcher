@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models
 
-from .exchange import CURRENCY_SELECTION
+from .exchange import CURRENCY_CODES, CURRENCY_SELECTION
 
 LOCATION_TYPE_SELECTION = [
     ('centro', 'Centro'),
@@ -156,6 +156,17 @@ class ResPartner(models.Model):
         """Los datos que faltan, redactados para el correo que se los pide al restaurante."""
         self.ensure_one()
         return [label for names, label in RESTAURANT_REQUEST_LABELS if any(not self[name] for name in names)]
+
+    @api.onchange('country_id')
+    def _onchange_country_restaurant_currency(self):
+        """Al elegir el país de un restaurante se propone su moneda, si es de las que usa Restagrup."""
+        for partner in self.filtered('is_restaurant'):
+            partner.restaurant_currency_code = partner._restagrup_currency_code_for_country(partner.country_id)
+
+    @api.model
+    def _restagrup_currency_code_for_country(self, country):
+        code = country.currency_id.name
+        return code if code in CURRENCY_CODES else 'EUR'
 
     @api.onchange('is_restaurant')
     def _onchange_is_restaurant(self):

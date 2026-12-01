@@ -47,3 +47,8 @@ from . import test_ticket_3011_auto_language
 from . import test_ticket_3011b_hours_zone
 from . import test_ticket_3011b_hours_web
 from . import test_ronda_0112_menu_picker
+from . import test_ronda_0112_card_name
+from . import test_ronda_0112_google_website
+from . import test_ronda_0112_country_currency
+from . import test_ronda_0112_register_menu
+from . import test_ronda_0112_google_data

@@ -49,18 +49,11 @@ class RestaurantSearchLineWebEmail(models.Model):
     _inherit = 'restagrup.restaurant.search.line'
 
     def _restagrup_google_website(self):
-        api_key = self.env['ir.config_parameter'].sudo().get_param('restagrup.google_places_api_key')
-        if not (api_key and self.google_place_id):
-            return ''
-        try:
-            response = requests.get(GOOGLE_PLACES_DETAILS_URL, params={
-                'place_id': self.google_place_id, 'fields': 'website', 'key': api_key}, timeout=TIMEOUT)
-            response.raise_for_status()
-            payload = response.json()
-        except (requests.RequestException, ValueError):
-            _logger.warning('No se pudo pedir la web de %s a Google Places', self.name)
-            return ''
-        return ((payload.get('result') or {}).get('website') or '') if payload.get('status') == 'OK' else ''
+        """La web del resultado de Google. Se guarda en `google_website` (con el teléfono, en una sola consulta) y
+        no se vuelve a pedir; antes se pedía solo para buscar el email y se perdía."""
+        self.ensure_one()
+        self._fetch_google_phone()
+        return self.google_website or ''
 
     @staticmethod
     def _restagrup_get_page(url):

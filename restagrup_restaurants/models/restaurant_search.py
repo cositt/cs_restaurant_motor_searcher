@@ -594,6 +594,17 @@ class RestaurantSearchLine(models.Model):
     rating = fields.Float(string='Rating')
     review_count = fields.Integer(string='Nº reseñas')
     google_place_id = fields.Char(string='Google Place ID')
+    google_website = fields.Char(
+        string='Web (Google)', copy=False,
+        help='La web del restaurante según Google. Se pide junto al teléfono y pasa a la ficha al añadirlo como contacto.')
+    google_details_date = fields.Datetime(
+        string='Datos de Google pedidos el', copy=False,
+        help='Cuándo se pidió a Google su ficha de contacto (de pago). Con fecha no se vuelve a pedir.')
+    google_opening_hours = fields.Char(string='Horario (Google)', copy=False)
+    google_url = fields.Char(string='Enlace de Google Maps', copy=False)
+    google_zone = fields.Char(string='Barrio (Google)', copy=False)
+    google_country_code = fields.Char(string='País (Google)', copy=False, size=2)
+    google_business_status = fields.Char(string='Estado del negocio (Google)', copy=False)
     partner_id = fields.Many2one('res.partner', string='Contacto')
 
     cuisine_type = fields.Char(string='Tipo de cocina')
@@ -767,14 +778,18 @@ class RestaurantSearchLine(models.Model):
         concreto que el usuario elige o añade como contacto -- nunca para los 20
         resultados de golpe."""
         self.ensure_one()
-        if self.source != 'google' or not self.google_place_id or self.phone:
+        if self.source != 'google' or not self.google_place_id or self.google_details_date:  # ya consultado
             return
         api_key = self.env['ir.config_parameter'].sudo().get_param('restagrup.google_places_api_key')
         if not api_key:
             return
+        # Una sola consulta: teléfono y web (de contacto, ya de pago) y, sin coste extra, horario, enlace de Maps,
+        # estado del negocio y componentes de la dirección (barrio y país). Ronda 01/12.
         params = {
             'place_id': self.google_place_id,
-            'fields': 'formatted_phone_number,international_phone_number',
+            'fields': ('formatted_phone_number,international_phone_number,website,opening_hours,url,'
+                       'business_status,address_component'),
+            'language': 'es',
             'key': api_key,
         }
         try:
@@ -789,8 +804,38 @@ class RestaurantSearchLine(models.Model):
             return
         result = payload.get('result') or {}
         phone = result.get('formatted_phone_number') or result.get('international_phone_number')
-        if phone:
-            self.phone = phone
+        vals = {'google_details_date': fields.Datetime.now()}
+        if phone and not self.phone:
+            vals['phone'] = phone
+        if result.get('website') and not self.google_website:
+            vals['google_website'] = result['website']
+        weekdays = (result.get('opening_hours') or {}).get('weekday_text') or []
+        if weekdays:
+            vals['google_opening_hours'] = '; '.join(weekdays)
+        if result.get('url'):
+            vals['google_url'] = result['url']
+        if result.get('business_status'):
+            vals['google_business_status'] = result['business_status']
+        components = result.get('address_components') or []
+        vals['google_zone'] = self._google_zone_from_components(components) or False
+        vals['google_country_code'] = self._google_country_code_from_components(components) or False
+        self.write(vals)
+
+    @staticmethod
+    def _google_zone_from_components(components):
+        """El barrio de la dirección de Google (neighborhood, si no sublocality), o ''."""
+        for kind in ('neighborhood', 'sublocality_level_1', 'sublocality'):
+            for component in components:
+                if kind in (component.get('types') or []) and component.get('long_name'):
+                    return component['long_name']
+        return ''
+
+    @staticmethod
+    def _google_country_code_from_components(components):
+        for component in components:
+            if 'country' in (component.get('types') or []):
+                return (component.get('short_name') or '')[:2].upper()
+        return ''
 
     def _partner_vals_from_google(self):
         """Datos que trae el resultado (Google Places o lo escrito a mano) para la ficha del contacto."""
@@ -799,6 +844,10 @@ class RestaurantSearchLine(models.Model):
             'street': self.address,
             'phone': self.phone,
             'email': self.email,
+            'website': self.google_website,
+            'restaurant_opening_hours': self.google_opening_hours,
+            'restaurant_maps_url': self.google_url or self.google_maps_url,
+            'restaurant_zone': self.google_zone,
             'restaurant_google_place_id': self.google_place_id,
             'restaurant_google_rating': self.rating,
             'restaurant_google_review_count': self.review_count,
@@ -819,6 +868,14 @@ class RestaurantSearchLine(models.Model):
         # ficha; si no, con la ciudad de la búsqueda ya puesta, todo se quedaba en «Calle».
         Partner = self.env['res.partner']
         google_vals = self._partner_vals_from_google()
+        # Reunión 01/12: el país (y su moneda) salen del final de la dirección de Google; sin esto una ficha de
+        # Estambul se quedaba sin país y con euros.
+        country = (self.google_country_code and self.env['res.country'].search(
+            [('code', '=', self.google_country_code)], limit=1)) or Partner._restagrup_country_from_address(self.address)
+        if country:
+            google_vals = dict(
+                google_vals, country_id=country.id,
+                restaurant_currency_code=Partner._restagrup_currency_code_for_country(country))
         vals = Partner._restagrup_split_address_vals(google_vals)
         if vals is google_vals:
             vals = Partner._restagrup_split_city_vals(google_vals, self.search_id.city)
@@ -828,9 +885,16 @@ class RestaurantSearchLine(models.Model):
         if existing:
             # La ficha ya existe: Google solo rellena lo que esté vacío, nunca pisa lo que alguien escribió.
             fill = {name: value for name, value in vals.items() if value and not existing[name]}
+            # La moneda ya viene con valor (EUR por defecto): solo se propone si la ficha no tenía país.
+            fill.pop('restaurant_currency_code', None)
+            if existing.country_id:
+                fill.pop('country_id', None)
+            elif country:
+                fill['restaurant_currency_code'] = google_vals['restaurant_currency_code']
             # Reunión 12/11 (5.2): si se añade desde la búsqueda de restaurantes, es un restaurante aunque la
             # ficha ya existiera sin marcar (si no, sus menús no se pueden registrar).
             existing.write(dict(fill, is_restaurant=True))
+            self._google_notes_on_partner(existing, fill)
             self.write({'partner_id': existing.id, 'source': 'partner'})
             return
         partner = self.env['res.partner'].create(dict(
@@ -841,7 +905,22 @@ class RestaurantSearchLine(models.Model):
             company_type='company',
             date_localization=fields.Date.context_today(self) if self.latitude else False,
         ))
+        self._google_notes_on_partner(partner, vals)
         self.write({'partner_id': partner.id, 'source': 'partner'})
+
+    def _google_notes_on_partner(self, partner, saved_vals):
+        """Deja constancia en la ficha de lo que vino de Google y hay que revisar: el horario sale sin confirmar (la
+        marca evita buscarlo después en su web) y un negocio cerrado para siempre se avisa."""
+        self.ensure_one()
+        if saved_vals.get('restaurant_opening_hours'):
+            partner.write({'restaurant_hours_web_date': fields.Datetime.now()})
+            partner.message_post(body=_(
+                'Horario leído de Google, sin confirmar: %s. Corrígelo si no es correcto.',
+                saved_vals['restaurant_opening_hours']))
+        if self.google_business_status == 'CLOSED_PERMANENTLY':
+            partner.message_post(body=_('Google indica que este negocio está cerrado permanentemente.'))
+        elif self.google_business_status == 'CLOSED_TEMPORARILY':
+            partner.message_post(body=_('Google indica que este negocio está cerrado temporalmente.'))
 
     def action_mark_visto(self):
         self.write({'etiqueta': 'visto'})
@@ -1303,6 +1382,19 @@ class RestaurantSearchLine(models.Model):
         self.ensure_one()
         if not self.quote_amount:
             raise UserError(_('Indica el precio por persona del presupuesto antes de registrarlo.'))
+        if not self.partner_id and self.env.context.get('restagrup_ask_contact'):
+            # Reunión 01/12: desde el diálogo «Registrar menú» no se guarda sin ficha; se pregunta antes de crear
+            # el contacto.
+            wizard = self.env['restagrup.add.partner.confirm'].create({
+                'line_id': self.id, 'then_register': True,
+                'message': _('«%s» todavía no es contacto. ¿Crear el contacto y registrar su menú?') % self.name})
+            return {
+                'type': 'ir.actions.act_window', 'name': _('Crear el contacto y registrar el menú'),
+                'res_model': wizard._name, 'res_id': wizard.id, 'view_mode': 'form', 'target': 'new',
+            }
+        if self.partner_id and not self.menu_id:
+            # Sin pasar por «Leer y guardar el menú»: el precio escrito a mano también queda como menú de la ficha.
+            self.menu_id = self._restagrup_store_menu({'precio_persona': self.quote_price_pp})
         self._review_quote_extraction()
         self.write({
             'etiqueta': 'presupuesto_recibido',
@@ -1340,8 +1432,17 @@ class RestaurantSearchLine(models.Model):
         return self.env['res.partner'].new({'phone': self.phone}).action_open_whatsapp()
 
     def action_open_restaurant(self):
-        """Abre la ficha del restaurante desde su fila (propuesta, resultados)."""
+        """Abre la ficha del restaurante desde su fila (propuesta, resultados). Un resultado de Google sin ficha
+        pide confirmación antes de crearla (ronda 01/12)."""
         self.ensure_one()
+        if not self.partner_id:
+            wizard = self.env['restagrup.add.partner.confirm'].create({
+                'line_id': self.id,
+                'message': _('«%s» todavía no está en Odoo. ¿Añadirlo como contacto y abrir su ficha?') % self.name})
+            return {
+                'type': 'ir.actions.act_window', 'name': _('Añadir y abrir la ficha'),
+                'res_model': wizard._name, 'res_id': wizard.id, 'view_mode': 'form', 'target': 'new',
+            }
         return {
             'type': 'ir.actions.act_window', 'res_model': 'res.partner', 'res_id': self.partner_id.id,
             'view_mode': 'form', 'views': [(False, 'form')], 'target': 'current',

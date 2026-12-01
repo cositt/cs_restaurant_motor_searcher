@@ -13,3 +13,4 @@ access_restagrup_mail_template_manager,restagrup.mail.template manager,model_res
 access_restagrup_send_wizard,restagrup.send.wizard,model_restagrup_send_wizard,base.group_user,1,1,1,1
 access_restagrup_choose_over_budget,restagrup.choose.over.budget,model_restagrup_choose_over_budget,base.group_user,1,1,1,1
 access_restagrup_menu_duplicate_wizard,restagrup.menu.duplicate.wizard,model_restagrup_menu_duplicate_wizard,base.group_user,1,1,1,1
+access_restagrup_add_partner_confirm,restagrup.add.partner.confirm,model_restagrup_add_partner_confirm,base.group_user,1,1,1,1

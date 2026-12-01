@@ -34,9 +34,9 @@ class TestReunion2311Cards(TransactionCase):
             self.assertNotIn('presupuesto_recibido', button.get('t-if') or '')
 
     def test_card_name_opens_the_restaurant_file(self):
-        links = [a for a in self._buttons('action_open_restaurant') if a.get('t-if')]
-        self.assertTrue(links, 'el nombre de la tarjeta debe llevar a la ficha cuando hay restaurante en Odoo')
-        self.assertIn('partner_id', links[0].get('t-if'))
+        # Ronda 01/12: el nombre es siempre un enlace; sin ficha (resultado de Google) pide confirmación para crearla.
+        links = [a for a in self._buttons('action_open_restaurant') if not a.get('t-if')]
+        self.assertTrue(links, 'el nombre de la tarjeta debe llevar siempre a la ficha del restaurante')
 
     # --- borde llamativo en los restaurantes en los que hay interés (pedido 23/11) ---
 

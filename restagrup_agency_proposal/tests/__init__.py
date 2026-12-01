@@ -44,3 +44,5 @@ from . import test_ticket_3011_sheet_dishes
 from . import test_ticket_3011b_payments_list
 from . import test_transfer_data
 from . import test_ronda_0112
+from . import test_ronda_0112_doc_number
+from . import test_ronda_0112_payment_hours

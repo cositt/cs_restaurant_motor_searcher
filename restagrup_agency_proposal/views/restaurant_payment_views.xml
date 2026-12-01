@@ -61,6 +61,7 @@
             <field name="restaurant_iban" position="after">
                 <field name="restagrup_payment_terms"/>
                 <field name="restagrup_deposit_percent" invisible="restagrup_payment_terms != 'deposit'"/>
+                <field name="restagrup_payment_hours"/>
             </field>
         </field>
     </record>
