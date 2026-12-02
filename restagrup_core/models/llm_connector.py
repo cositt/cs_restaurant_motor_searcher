@@ -80,7 +80,7 @@ class RestagrupLlmConnector(models.AbstractModel):
         model = self._get_param('restagrup.gemini_model') or 'gemini-3.6-flash'
         response = requests.post(
             GEMINI_URL_TMPL.format(model=model),
-            params={'key': api_key},
+            headers={'x-goog-api-key': api_key},  # en la cabecera, no en la URL: la URL acaba en logs de proxys y errores
             json={
                 'contents': [{'parts': [{'text': f'{system_prompt}\n\n{user_content}'}]}],
                 'generationConfig': {'response_mime_type': 'application/json'},
