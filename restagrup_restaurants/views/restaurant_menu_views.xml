@@ -224,8 +224,8 @@
         <field name="view_mode">list,form</field>
     </record>
 
-    <menuitem id="menu_restaurant_menu" name="Menús" parent="menu_restagrup_root"
-              action="action_restaurant_menu" sequence="15"/>
+    <menuitem id="menu_restaurant_menu" name="Menús" parent="menu_restagrup_grp_contactos"
+              action="action_restaurant_menu" sequence="3"/>
 
     <record id="view_partner_form_restaurant_menus" model="ir.ui.view">
         <field name="name">res.partner.form.restaurant.menus</field>

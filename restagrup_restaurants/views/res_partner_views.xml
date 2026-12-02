@@ -113,8 +113,15 @@
 
     <menuitem id="menu_restagrup_root" name="Restagrup" sequence="60"
               web_icon="restagrup_restaurants,static/description/icon.png"/>
-    <menuitem id="menu_restaurant_list" name="Restaurantes" parent="menu_restagrup_root"
-              action="action_restaurant_list" sequence="5"/>
+
+    <!-- Reunión 02/12: el menú superior agrupado en desplegables (los identificadores de cada entrada no cambian) -->
+    <menuitem id="menu_restagrup_grp_gestion" name="Gestión" parent="menu_restagrup_root" sequence="1"/>
+    <menuitem id="menu_restagrup_grp_contactos" name="Contactos" parent="menu_restagrup_root" sequence="2"/>
+    <menuitem id="menu_restagrup_grp_pagos" name="Pagos" parent="menu_restagrup_root" sequence="3"/>
+    <menuitem id="menu_restagrup_grp_correos" name="Correos" parent="menu_restagrup_root" sequence="4"/>
+    <menuitem id="menu_restagrup_grp_config" name="Configuración" parent="menu_restagrup_root" sequence="99"/>
+    <menuitem id="menu_restaurant_list" name="Restaurantes" parent="menu_restagrup_grp_contactos"
+              action="action_restaurant_list" sequence="2"/>
 
     <!-- Ticket 30/11 (tarde, punto 4): zona gratis desde OpenStreetMap para los restaurantes marcados -->
     <record id="action_server_complete_zone_osm" model="ir.actions.server">

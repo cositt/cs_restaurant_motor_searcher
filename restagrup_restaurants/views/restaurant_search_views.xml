@@ -426,14 +426,14 @@
         <field name="view_mode">list,form</field>
     </record>
 
-    <menuitem id="menu_restaurant_search" name="Buscar restaurantes" parent="menu_restagrup_root"
-              action="action_restaurant_search" sequence="20"/>
-    <menuitem id="menu_restagrup_cancel_reasons" name="Motivos de cancelación" parent="menu_restagrup_root"
-              action="restagrup_core.action_restagrup_cancel_reason" sequence="91"/>
-    <menuitem id="menu_restagrup_event_types" name="Tipos de servicio" parent="menu_restagrup_root"
-              action="restagrup_core.action_restagrup_event_type" sequence="90"/>
-    <menuitem id="menu_restagrup_price_baselines" name="Baremos de precio estimado" parent="menu_restagrup_root"
-              action="restagrup_core.action_restagrup_price_baseline" sequence="92"/>
+    <menuitem id="menu_restaurant_search" name="Buscar restaurantes" parent="menu_restagrup_grp_contactos"
+              action="action_restaurant_search" sequence="4"/>
+    <menuitem id="menu_restagrup_cancel_reasons" name="Motivos de cancelación" parent="menu_restagrup_grp_config"
+              action="restagrup_core.action_restagrup_cancel_reason" sequence="3"/>
+    <menuitem id="menu_restagrup_event_types" name="Tipos de servicio" parent="menu_restagrup_grp_config"
+              action="restagrup_core.action_restagrup_event_type" sequence="4"/>
+    <menuitem id="menu_restagrup_price_baselines" name="Baremos de precio estimado" parent="menu_restagrup_grp_config"
+              action="restagrup_core.action_restagrup_price_baseline" sequence="5"/>
     <!-- Reunión 13/11 (P9): elegir un restaurante que se pasa del precio estimado -->
     <record id="view_choose_over_budget_form" model="ir.ui.view">
         <field name="name">restagrup.choose.over.budget.form</field>

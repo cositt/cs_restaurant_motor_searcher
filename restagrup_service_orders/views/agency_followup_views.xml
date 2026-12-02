@@ -48,6 +48,6 @@
     </record>
 
     <menuitem id="menu_sale_orders_unanswered" name="Presupuestos sin respuesta"
-              parent="restagrup_restaurants.menu_restagrup_root" action="action_sale_orders_unanswered"
-              sequence="25"/>
+              parent="restagrup_restaurants.menu_restagrup_grp_gestion" action="action_sale_orders_unanswered"
+              sequence="5"/>
 </odoo>

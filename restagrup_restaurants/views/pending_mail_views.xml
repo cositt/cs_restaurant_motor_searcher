@@ -115,6 +115,6 @@
         <field name="context">{'search_default_pending': 1}</field>
     </record>
 
-    <menuitem id="menu_restagrup_pending_mail" name="Pendientes de aprobar" parent="menu_restagrup_root"
-              action="action_restagrup_pending_mail" sequence="15"/>
+    <menuitem id="menu_restagrup_pending_mail" name="Pendientes de aprobar" parent="menu_restagrup_grp_correos"
+              action="action_restagrup_pending_mail" sequence="1"/>
 </odoo>

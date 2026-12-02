@@ -69,12 +69,14 @@ class TestReunion0511(TransactionCase):
         self.assertFalse(self.env.ref('restagrup_service_orders.menu_restagrup_clients', raise_if_not_found=False))
 
     def test_agencies_menu_is_right_before_restaurants(self):
+        # Reunión 02/12: Agencias y Restaurantes viven juntos en el desplegable «Contactos», que va tras «Gestión»
+        # (Peticiones, Presupuestos, Expedientes, Terminados), como pidió Conchita el 16/11.
         root = self.env.ref('restagrup_restaurants.menu_restagrup_root')
-        siblings = root.child_id.sorted(lambda m: (m.sequence, m.id))
-        names = siblings.mapped('name')
+        top = root.child_id.sorted(lambda m: (m.sequence, m.id)).mapped('name')
+        self.assertLess(top.index('Gestión'), top.index('Contactos'))
+        contacts = self.env.ref('restagrup_restaurants.menu_restagrup_grp_contactos')
+        names = contacts.child_id.sorted(lambda m: (m.sequence, m.id)).mapped('name')
         self.assertEqual(names.index('Restaurantes'), names.index('Agencias') + 1)
-        # correo de Conchita 16/11: Agencias y Restaurantes van tras Expedientes (y antes de Terminados)
-        self.assertGreater(names.index('Agencias'), names.index('Expedientes'))
 
     def test_agencies_action_lists_only_agencies(self):
         action = self.env['res.partner'].restagrup_action_agencies()

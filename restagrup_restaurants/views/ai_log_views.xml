@@ -119,7 +119,7 @@
         <field name="code">action = model.open_dashboard()</field>
     </record>
 
-    <menuitem id="menu_ai_activity" name="Actividad IA" parent="menu_restagrup_root" sequence="80"/>
+    <menuitem id="menu_ai_activity" name="Actividad IA" parent="menu_restagrup_grp_config" sequence="9"/>
     <menuitem id="menu_ai_dashboard" name="Panel" parent="menu_ai_activity" action="action_ai_dashboard" sequence="10"/>
     <menuitem id="menu_ai_log" name="Registro" parent="menu_ai_activity" action="action_ai_log" sequence="20"/>
 </odoo>

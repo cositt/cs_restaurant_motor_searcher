@@ -78,6 +78,6 @@
             (0, 0, {'view_mode': 'form', 'view_id': ref('purchase.purchase_order_form')})]"/>
     </record>
 
-    <menuitem id="menu_restaurant_payments" name="Pagos a restaurantes" parent="restagrup_restaurants.menu_restagrup_root"
-              action="action_restaurant_payments" sequence="7"/>
+    <menuitem id="menu_restaurant_payments" name="Pagos a restaurantes" parent="restagrup_restaurants.menu_restagrup_grp_pagos"
+              action="action_restaurant_payments" sequence="2"/>
 </odoo>

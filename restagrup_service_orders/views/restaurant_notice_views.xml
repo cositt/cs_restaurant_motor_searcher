@@ -307,10 +307,10 @@
         <field name="state">code</field>
         <field name="code">action = model.restagrup_action_agencies()</field>
     </record>
-    <menuitem id="menu_restagrup_agencies" name="Agencias" parent="restagrup_restaurants.menu_restagrup_root"
-              action="action_restagrup_agencies" sequence="4"/>
-    <menuitem id="menu_restaurant_notices" name="Avisos enviados" parent="restagrup_restaurants.menu_restagrup_root"
-              action="action_restaurant_notice" sequence="70"/>
-    <menuitem id="menu_notice_templates" name="Plantillas de aviso" parent="restagrup_restaurants.menu_restagrup_root"
-              action="action_notice_template" sequence="80"/>
+    <menuitem id="menu_restagrup_agencies" name="Agencias" parent="restagrup_restaurants.menu_restagrup_grp_contactos"
+              action="action_restagrup_agencies" sequence="1"/>
+    <menuitem id="menu_restaurant_notices" name="Avisos enviados" parent="restagrup_restaurants.menu_restagrup_grp_correos"
+              action="action_restaurant_notice" sequence="3"/>
+    <menuitem id="menu_notice_templates" name="Plantillas de aviso" parent="restagrup_restaurants.menu_restagrup_grp_config"
+              action="action_notice_template" sequence="2"/>
 </odoo>

@@ -47,6 +47,6 @@
         <field name="context">{'active_test': False}</field>
     </record>
 
-    <menuitem id="menu_firewall_checks" name="Cortafuegos" parent="restagrup_restaurants.menu_restagrup_root"
-              action="action_firewall_checks" sequence="95" groups="base.group_system"/>
+    <menuitem id="menu_firewall_checks" name="Cortafuegos" parent="restagrup_restaurants.menu_restagrup_grp_config"
+              action="action_firewall_checks" sequence="7" groups="base.group_system"/>
 </odoo>
