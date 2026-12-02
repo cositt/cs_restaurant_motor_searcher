@@ -33,6 +33,6 @@
         </field>
     </record>
 
-    <menuitem id="menu_restagrup_alert_subscription" name="Avisos" parent="restagrup_restaurants.menu_restagrup_root"
-              action="action_restagrup_alert_subscription" sequence="95" groups="base.group_system"/>
+    <menuitem id="menu_restagrup_alert_subscription" name="Avisos" parent="restagrup_restaurants.menu_restagrup_grp_config"
+              action="action_restagrup_alert_subscription" sequence="8" groups="base.group_system"/>
 </odoo>

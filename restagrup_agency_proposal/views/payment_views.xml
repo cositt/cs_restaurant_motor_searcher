@@ -96,6 +96,6 @@
             (0, 0, {'view_mode': 'form', 'view_id': ref('sale.view_order_form')})]"/>
     </record>
 
-    <menuitem id="menu_pending_payments" name="Pagos pendientes" parent="restagrup_restaurants.menu_restagrup_root"
-              action="action_pending_payments" sequence="6"/>
+    <menuitem id="menu_pending_payments" name="Pagos pendientes" parent="restagrup_restaurants.menu_restagrup_grp_pagos"
+              action="action_pending_payments" sequence="1"/>
 </odoo>

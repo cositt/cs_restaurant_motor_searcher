@@ -94,9 +94,23 @@ class TestConchita1611(TransactionCase):
     # --- 5 orden de la barra ---
 
     def test_top_menu_order(self):
-        menus = [self.env.ref(xmlid) for xmlid in TOP_MENUS]
-        self.assertEqual([m.sequence for m in menus], sorted(m.sequence for m in menus))
-        self.assertEqual(len({m.sequence for m in menus}), len(menus), 'sin empates de secuencia')
-        others = self.env['ir.ui.menu'].search([
-            ('parent_id', '=', menus[0].parent_id.id), ('id', 'not in', [m.id for m in menus])])
-        self.assertTrue(all(m.sequence > menus[-1].sequence for m in others), others.mapped('name'))
+        """Reunión 02/12: la barra va agrupada en desplegables (Gestión, Contactos, Pagos, Correos…) y el orden de
+        correo de Conchita 16/11 se mantiene dentro de cada uno y entre ellos."""
+        groups = [self.env.ref('restagrup_restaurants.menu_restagrup_grp_%s' % name)
+                  for name in ('gestion', 'contactos', 'pagos', 'correos')]
+        self.assertEqual([m.sequence for m in groups], sorted(m.sequence for m in groups))
+        self.assertEqual(len({m.sequence for m in groups}), len(groups), 'sin empates de secuencia')
+        root = groups[0].parent_id
+        others = self.env['ir.ui.menu'].search([('parent_id', '=', root.id), ('id', 'not in', [m.id for m in groups])])
+        self.assertTrue(all(m.sequence > groups[-1].sequence for m in others), others.mapped('name'))
+        for group in groups:
+            children = group.child_id
+            self.assertEqual(children.mapped('sequence'), sorted(children.mapped('sequence')))
+            self.assertEqual(len(set(children.mapped('sequence'))), len(children), 'sin empates en %s' % group.name)
+        for xmlid, group in (
+                ('restagrup_service_orders.menu_peticiones', groups[0]), ('restagrup_service_orders.menu_terminados', groups[0]),
+                ('restagrup_service_orders.menu_restagrup_agencies', groups[1]),
+                ('restagrup_restaurants.menu_restaurant_list', groups[1]),
+                ('restagrup_agency_proposal.menu_pending_payments', groups[2]),
+                ('restagrup_agency_proposal.menu_restaurant_payments', groups[2])):
+            self.assertEqual(self.env.ref(xmlid).parent_id, group, xmlid)

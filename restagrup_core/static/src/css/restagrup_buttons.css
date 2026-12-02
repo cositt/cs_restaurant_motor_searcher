@@ -52,3 +52,17 @@
     background-color: var(--restagrup-reject);
     color: #fff;
 }
+
+/* Reunión 01/12: la fase actual de la barra de estado (Petición, Presupuesto…) con borde azul. Odoo dibuja el borde
+   con el fondo del ::before recortado (de ahí que se cambie el color de fondo y no el border) y con selectores muy
+   específicos, por eso el !important. */
+.o_field_statusbar > .o_statusbar_status > .o_arrow_button.o_arrow_button_current,
+.o_field_statusbar_duration > .o_statusbar_status > .o_arrow_button.o_arrow_button_current,
+.o_field_rotting_statusbar_duration > .o_statusbar_status > .o_arrow_button.o_arrow_button_current {
+    background-color: #e3f0fb !important;
+}
+.o_field_statusbar > .o_statusbar_status > .o_arrow_button.o_arrow_button_current::before,
+.o_field_statusbar_duration > .o_statusbar_status > .o_arrow_button.o_arrow_button_current::before,
+.o_field_rotting_statusbar_duration > .o_statusbar_status > .o_arrow_button.o_arrow_button_current::before {
+    background-color: var(--restagrup-save) !important;
+}

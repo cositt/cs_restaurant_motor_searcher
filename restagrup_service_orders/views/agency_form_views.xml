@@ -79,6 +79,6 @@
     </record>
 
     <menuitem id="menu_restagrup_agency_origins" name="Origen de las agencias"
-              parent="restagrup_restaurants.menu_restagrup_root" action="action_agency_origin" sequence="93"
+              parent="restagrup_restaurants.menu_restagrup_grp_config" action="action_agency_origin" sequence="6"
               groups="sales_team.group_sale_manager"/>
 </odoo>

@@ -76,6 +76,6 @@
         </field>
     </record>
 
-    <menuitem id="menu_inbox_mail" name="Correos por revisar" parent="menu_restagrup_root"
-              action="action_inbox_mail" sequence="22"/>
+    <menuitem id="menu_inbox_mail" name="Correos por revisar" parent="menu_restagrup_grp_correos"
+              action="action_inbox_mail" sequence="2"/>
 </odoo>

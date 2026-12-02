@@ -27,6 +27,11 @@
                         invisible="restagrup_stage_key != 'expediente' or won_status != 'pending' or not active"/>
             </xpath>
             <!-- Su flujo no es un embudo de ventas: fuera «Ganado», ingresos/probabilidad, prioridad y cierre previsto -->
+            <!-- Reunión 02/12: el «...» de la barra de estado solo ofrece las fases de RestaGrup, no las etapas de serie de
+                 Odoo (Nuevo, Calificado, Propuesta, Ganado) -->
+            <xpath expr="//header//field[@name='stage_id']" position="attributes">
+                <attribute name="domain">[('restagrup_stage_key', '!=', False)]</attribute>
+            </xpath>
             <xpath expr="//header/button[@name='action_set_won_rainbowman']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
@@ -183,12 +188,12 @@
             (0, 0, {'view_mode': 'form', 'view_id': ref('crm.crm_lead_view_form')})]"/>
     </record>
 
-    <menuitem id="menu_peticiones" name="Peticiones" parent="restagrup_restaurants.menu_restagrup_root"
+    <menuitem id="menu_peticiones" name="Peticiones" parent="restagrup_restaurants.menu_restagrup_grp_gestion"
               action="action_peticiones" sequence="1"/>
-    <menuitem id="menu_presupuestos" name="Presupuestos" parent="restagrup_restaurants.menu_restagrup_root"
+    <menuitem id="menu_presupuestos" name="Presupuestos" parent="restagrup_restaurants.menu_restagrup_grp_gestion"
               action="action_presupuestos" sequence="2"/>
-    <menuitem id="menu_expedientes" name="Expedientes" parent="restagrup_restaurants.menu_restagrup_root"
+    <menuitem id="menu_expedientes" name="Expedientes" parent="restagrup_restaurants.menu_restagrup_grp_gestion"
               action="action_expedientes" sequence="3"/>
-    <menuitem id="menu_terminados" name="Terminados" parent="restagrup_restaurants.menu_restagrup_root"
-              action="action_terminados" sequence="8"/>
+    <menuitem id="menu_terminados" name="Terminados" parent="restagrup_restaurants.menu_restagrup_grp_gestion"
+              action="action_terminados" sequence="4"/>
 </odoo>

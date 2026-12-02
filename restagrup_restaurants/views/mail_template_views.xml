@@ -55,6 +55,6 @@
         </field>
     </record>
 
-    <menuitem id="menu_restagrup_mail_template" name="Plantillas de correo" parent="menu_restagrup_root"
-              action="action_restagrup_mail_template" sequence="90"/>
+    <menuitem id="menu_restagrup_mail_template" name="Plantillas de correo" parent="menu_restagrup_grp_config"
+              action="action_restagrup_mail_template" sequence="1"/>
 </odoo>

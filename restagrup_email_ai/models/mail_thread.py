@@ -37,6 +37,11 @@ correo, o null si no puedes saberlo con seguridad. Elige solo entre los ids de l
 
 CATEGORIES = ('new_request', 'group_change', 'agency_reply', 'invoice', 'incident', 'other')
 LINKABLE = ('group_change', 'agency_reply')
+# Reunión 02/12: remitentes automáticos (avisos de Google, bancos…). Son la parte local del correo completa, así que
+# «noreplyfan@» o «ana.noreply@» no se tocan.
+AUTOMATIC_SENDERS = frozenset({
+    'noreply', 'no-reply', 'no_reply', 'donotreply', 'do-not-reply', 'do_not_reply', 'google-noreply', 'postmaster',
+})
 INBOX_MODEL = 'restagrup.inbox.mail'
 MAX_TEXT_CHARS = 4000
 
@@ -57,7 +62,11 @@ class MailThread(models.AbstractModel):
         """Solo toca las rutas que crearían un lead nuevo. Las respuestas a un hilo existente y el resto de
         modelos (líneas de búsqueda, hojas de servicio…) siguen su camino. Un correo se clasifica una vez."""
         creates_lead = [r for r in routes or () if r[0] == 'crm.lead' and not r[1]]
-        if not creates_lead or not self._restagrup_classify_enabled():
+        if not creates_lead:
+            return routes
+        if self._restagrup_is_automatic_sender(message_dict):
+            return self._restagrup_route_automatic(routes, creates_lead)
+        if not self._restagrup_classify_enabled():
             return routes
         category, summary, log, hints = self._restagrup_classify(message_dict)
         if category in (None, 'new_request'):
@@ -80,6 +89,23 @@ class MailThread(models.AbstractModel):
                 new_routes.append((INBOX_MODEL, False, {
                     'category': category, 'summary': summary, 'ai_log_id': log.id}, route[3], route[4]))
         return new_routes
+
+    @api.model
+    def _restagrup_is_automatic_sender(self, message_dict):
+        """True si el correo viene de una dirección que no es de una persona (noreply, mailer-daemon…)."""
+        email = email_normalize(message_dict.get('email_from') or '') or ''
+        return email.partition('@')[0] in AUTOMATIC_SENDERS
+
+    @api.model
+    def _restagrup_route_automatic(self, routes, creates_lead):
+        """Un correo automático ni crea un lead ni gasta IA ni avisa: se guarda ya revisado en «Correos por revisar»
+        para que no se pierda."""
+        return [
+            (INBOX_MODEL, False, {
+                'category': 'other', 'state': 'done', 'summary': _('Correo automático (remitente noreply): no requiere revisión.')},
+             route[3], route[4]) if route in creates_lead else route
+            for route in routes
+        ]
 
     @api.model
     def _restagrup_classify(self, message_dict):
