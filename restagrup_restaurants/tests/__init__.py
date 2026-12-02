@@ -54,3 +54,4 @@ from . import test_ronda_0112_nearby_zones
 from . import test_ronda_0112_register_menu
 from . import test_ronda_0112_google_data
 from . import test_ronda_0112_auto_fx
+from . import test_ronda_0212_web_guess

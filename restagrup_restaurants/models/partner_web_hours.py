@@ -82,24 +82,26 @@ class ResPartnerWebHours(models.Model):
             url = urljoin(website, href)
             if _host(url) == host and url != website and url not in extra and urlparse(url).scheme in ('http', 'https'):
                 extra.append(url)
-        pages = [text] + [self._restagrup_page_text(url)[1] for url in extra[:MAX_EXTRA_PAGES]]
-        content = '\n\n'.join(page for page in pages if page)[:MAX_TEXT_CHARS]
-        if not content:
-            self.write(mark)
-            return False
-        data, _provider = self.env['restagrup.llm.connector'].extract_json(HOURS_SYSTEM_PROMPT, content)
-        stats['ai_called'] = True
-        if data is None:
-            stats['ai_failed'] = True
-            self._restagrup_hours_web_failed()  # la IA no respondió: un reintento al final de la ronda
-            return False
-        hours = str((data or {}).get('horario') or '').strip()[:MAX_HOURS_CHARS]
+        hours = self._restagrup_hours_from_jsonld(html)  # primero los datos estructurados de la web: sin IA
+        if not hours:
+            pages = [text] + [self._restagrup_page_text(url)[1] for url in extra[:MAX_EXTRA_PAGES]]
+            content = '\n\n'.join(page for page in pages if page)[:MAX_TEXT_CHARS]
+            if not content:
+                self.write(mark)
+                return False
+            data, _provider = self.env['restagrup.llm.connector'].extract_json(HOURS_SYSTEM_PROMPT, content)
+            stats['ai_called'] = True
+            if data is None:
+                stats['ai_failed'] = True
+                self._restagrup_hours_web_failed()  # la IA no respondió: un reintento al final de la ronda
+                return False
+            hours = str((data or {}).get('horario') or '').strip()[:MAX_HOURS_CHARS]
         if hours:
             mark['restaurant_opening_hours'] = hours
         self.write(mark)
         if hours:
             self.message_post(body=_(
-                'Horario leído de su web (%(web)s) con IA, sin confirmar: %(hours)s. Corrígelo si no es correcto.',
+                'Horario leído de su web (%(web)s), sin confirmar: %(hours)s. Corrígelo si no es correcto.',
                 web=website, hours=hours))
         return bool(hours)
 
@@ -133,11 +135,14 @@ class ResPartnerWebHours(models.Model):
 
     @api.model
     def _cron_complete_hours_web(self):
+        self._restagrup_guess_websites_batch(CRON_BATCH_LIMIT)
         self._restagrup_hours_web_batch(CRON_BATCH_LIMIT, pause=PAUSE_SECONDS)
 
     def action_complete_hours_web(self):
         """Acción de la lista de contactos: lee el horario de la web de los restaurantes marcados (hasta 50)."""
         restaurants = self.filtered('is_restaurant')[:MANUAL_BATCH_LIMIT]
+        for partner in restaurants:
+            partner._restagrup_guess_website()  # si no tiene web, la deduce de su correo
         found = sum(1 for partner in restaurants if partner._restagrup_complete_hours_from_web())
         return {
             'type': 'ir.actions.client', 'tag': 'display_notification',
