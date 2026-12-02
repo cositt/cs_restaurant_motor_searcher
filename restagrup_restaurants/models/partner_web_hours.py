@@ -27,6 +27,7 @@ MAX_HTML_CHARS = 1_000_000
 MAX_EXTRA_PAGES = 2
 MAX_TEXT_CHARS = 8000
 MAX_HOURS_CHARS = 200
+HAS_TIME_RE = re.compile(r'\d')  # un horario real lleva al menos una cifra («13:30», «13-16», «24h»)
 MANUAL_BATCH_LIMIT = 50
 CRON_BATCH_LIMIT = 20
 MAX_FAILED_ATTEMPTS = 2
@@ -96,6 +97,8 @@ class ResPartnerWebHours(models.Model):
                 self._restagrup_hours_web_failed()  # la IA no respondió: un reintento al final de la ronda
                 return False
             hours = str((data or {}).get('horario') or '').strip()[:MAX_HOURS_CHARS]
+        if hours and not HAS_TIME_RE.search(hours):
+            hours = ''  # días sin horas («Tu, We, Th -»): un horario a medias es peor que ninguno
         if hours:
             mark['restaurant_opening_hours'] = hours
         self.write(mark)

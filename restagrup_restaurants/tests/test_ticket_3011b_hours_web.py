@@ -43,6 +43,22 @@ class TestHoursFromWeb(TransactionCase):
         self.assertIn('casaweb.example', note)
         self.assertIn('sin confirmar', note.lower())
 
+    def test_hours_without_any_time_are_discarded(self):
+        """Prod 02/12: la IA dejó «Tu, We, Th, Fr, Sa, Su -» (días sin horas) en una ficha."""
+        for bad in ('Tu, We, Th, Fr, Sa, Su -', 'Lunes a domingo', 'cerrado por vacaciones', '-'):
+            partner = self._restaurant(name='Casa %s' % bad[:4])
+            with patch(REQUESTS_GET, return_value=_page(HOME)), patch(EXTRACT, return_value=({'horario': bad}, 'groq')):
+                self.assertFalse(partner._restagrup_complete_hours_from_web(), bad)
+            self.assertFalse(partner.restaurant_opening_hours, bad)
+            self.assertTrue(partner.restaurant_hours_web_date, bad)  # se mira una vez y no se repite
+
+    def test_hours_with_a_time_or_open_all_day_are_kept(self):
+        for good in ('L-D 10:00-00:00', 'Lunes a viernes 8.30-17.00', 'abierto 24h, todos los días', 'Abierto 24 horas'):
+            partner = self._restaurant(name='Casa %s' % good[:6])
+            with patch(REQUESTS_GET, return_value=_page(HOME)), patch(EXTRACT, return_value=({'horario': good}, 'groq')):
+                self.assertTrue(partner._restagrup_complete_hours_from_web(), good)
+            self.assertEqual(partner.restaurant_opening_hours, good)
+
     def test_hand_written_hours_are_never_overwritten_and_nothing_is_fetched(self):
         partner = self._restaurant(restaurant_opening_hours='Mi horario')
         with patch(REQUESTS_GET) as get, patch(EXTRACT) as extract:
