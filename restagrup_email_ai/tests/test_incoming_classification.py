@@ -73,6 +73,25 @@ class TestIncomingClassification(TransactionCase):
             self.assertIn('agencia.example.com', inbox.email_from)
             self.assertEqual(calls['extract'], 0)
 
+    def test_automatic_senders_skip_the_ai_and_never_raise_a_review_alert(self):
+        """Reunión 02/12: un aviso de google-noreply salía como «Correo por revisar» con aviso emergente fijo."""
+        for sender in ('google-noreply@google.com', 'no-reply@accounts.example.com', 'noreply@x.example.com',
+                       'DoNotReply@bank.example.com'):
+            leads, inbox, calls = self._receive('new_request', subject='Aviso de %s' % sender, sender=sender)
+            self.assertFalse(leads, sender)
+            self.assertEqual(calls['classify'], 0, sender)  # ni se gasta IA ni se crea registro de la IA
+            self.assertEqual(len(inbox), 1, sender)
+            self.assertEqual(inbox.category, 'other')
+            self.assertEqual(inbox.state, 'done')  # queda guardado y sin pendiente de revisar
+            self.assertFalse(inbox.ai_log_id)
+            self.assertFalse(inbox.activity_ids)
+
+    def test_real_senders_with_similar_names_are_still_classified(self):
+        for sender in ('noreplyfan@agencia.example.com', 'ana.noreply@agencia.example.com', 'ana@noreply.example.com'):
+            leads, inbox, calls = self._receive('new_request', sender=sender)
+            self.assertEqual(len(leads), 1, sender)
+            self.assertEqual(calls['classify'], 1, sender)
+
     def test_review_item_keeps_the_original_text(self):
         _leads, inbox, _calls = self._receive('invoice', body='Adjunto la factura 123.')
         self.assertIn('factura 123', ' '.join(inbox.message_ids.mapped('body')))
